@@ -1,0 +1,4094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1a4d">
+<title>个人电子密码本 · 单机版</title>
+<style>
+/* 单机版底部导航（覆盖顶部页签） */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));}
+.bottom-nav .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:6px 0 4px;border:none;border-radius:12px;background:none;color:var(--muted);font-size:12px;font-weight:500;}
+.bottom-nav .tab .ico{font-size:19px;line-height:1;}
+.bottom-nav .tab.active{background:var(--accent-soft);color:var(--accent-text);}
+#appView .wrap{padding-bottom:88px;}
+body #toast{bottom:88px;}
+/* 个人电子密码本 · 深紫默认主题（毛玻璃 + 蓝紫渐变） */
+:root{
+  --bg:#f7f5f2; --surface:#fffdfb; --surface2:#f1ede8; --line:#e6ddd3; --line2:#efe9e2;
+  --text:#1f1c19; --muted:#7a7269; --faint:#a89d90;
+  --accent:#bc5837; --accent-hover:#a84c2e; --accent-soft:#fbeee8; --accent-text:#9a4527;
+  --green:#2f7d4f; --green-soft:#e6f3ea; --amber:#9a6b12; --amber-soft:#fdf3d7; --amber-line:#ecd48a;
+  --red:#b42318; --red-soft:#fdecea; --blue:#245a8a;
+  --radius:10px; --radius-sm:7px;
+  --shadow:0 8px 30px rgba(60,40,20,.10), 0 2px 6px rgba(60,40,20,.06);
+}
+body[data-theme="plain"]{
+  --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef1f4; --line:#dde3e8; --line2:#e9edf0;
+  --text:#18222b; --muted:#687482; --faint:#9aa6b2;
+  --accent:#245a8a; --accent-hover:#1d4a73; --accent-soft:#e8f0f8; --accent-text:#1d4a73;
+}
+body[data-theme="dark"]{
+  --bg:#191817; --surface:#242220; --surface2:#2e2b28; --line:#3a3633; --line2:#322e2b;
+  --text:#ece7e0; --muted:#a89d90; --faint:#7a7269;
+  --accent:#d97b54; --accent-hover:#c96a44; --accent-soft:#3a2a22; --accent-text:#e8a37e;
+  --green:#5da87e; --green-soft:#22392c; --amber:#d9a441; --amber-soft:#3a2f1a; --amber-line:#6b5518;
+  --red:#f08070; --red-soft:#40201c; --blue:#7aa7d0;
+}
+body[data-theme="feiyue"]{
+  --bg:#1c0b33; --surface:rgba(255,255,255,.08); --surface2:rgba(255,255,255,.12); --line:rgba(255,255,255,.16); --line2:rgba(255,255,255,.10);
+  --text:#f3eef8; --muted:#c0aed4; --faint:#937ea8;
+  --accent:#8b5cf6; --accent-hover:#7c3aed; --accent-soft:rgba(139,92,246,.22); --accent-text:#c4b5fd;
+  --green:#4ade80; --green-soft:rgba(74,222,128,.16); --amber:#fbbf24; --amber-soft:rgba(251,191,36,.16); --amber-line:#92600a;
+  --red:#f87171; --red-soft:rgba(248,113,113,.16); --blue:#60a5fa;
+  --shadow:0 12px 40px rgba(10,4,30,.45), 0 2px 8px rgba(10,4,30,.30);
+  background:linear-gradient(180deg,#3d0f3f 0%,#5c1a4e 26%,#2a1a4d 60%,#0e1a3d 100%) fixed;
+}
+body[data-theme="feiyue"] .login-card{background:rgba(255,255,255,.09);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.18);border-radius:24px;box-shadow:0 12px 40px rgba(10,4,30,.45)}
+body[data-theme="feiyue"] .btn-primary{background:linear-gradient(90deg,#3b82f6,#8b5cf6);border-color:transparent;color:#fff}
+body[data-theme="feiyue"] .btn-primary:hover{background:linear-gradient(90deg,#2563eb,#7c3aed)}
+body[data-theme="feiyue"] .panel{background:rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:20px}
+body[data-theme="feiyue"] input[type=text],body[data-theme="feiyue"] input[type=password],body[data-theme="feiyue"] input[type=url],body[data-theme="feiyue"] select,body[data-theme="feiyue"] textarea{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.18)}
+body[data-theme="feiyue"] .topbar{background:rgba(20,8,40,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+*{box-sizing:border-box}
+html{font-size:14px}
+body{margin:0;font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,[role="button"],select,input,textarea{font:inherit}
+button{min-height:32px;cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.serif{font-family:"Noto Serif SC",serif}
+
+/* ---------- login ---------- */
+#loginView{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+#setupView{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+.author-line{color:#d9a441;font-size:12px;font-weight:600;margin:-8px 0 16px}
+.brand-by{font-size:11px;color:var(--muted);margin-left:6px;white-space:nowrap}
+.login-hint-box{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:var(--radius-sm);color:var(--muted);font-size:12px}
+.si-item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.si-kind{flex-shrink:0;font-size:11px;background:var(--accent-soft);color:var(--accent-text);border-radius:6px;padding:2px 6px}
+.si-fields{flex:1;line-height:1.6;word-break:break-all}
+.login-card{width:100%;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px 24px 20px;box-shadow:var(--shadow)}
+.login-mark{width:40px;height:40px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:12px}
+.login-card h1{font-size:19px;margin:0 0 2px;letter-spacing:.02em}
+.login-card .sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+.field label{display:block;font-size:12px;font-weight:500;margin-bottom:5px}
+.field{margin-bottom:12px}
+input[type=text],input[type=password],input[type=url],select,textarea{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:var(--radius-sm);padding:7px 10px;min-height:34px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical;min-height:56px}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:40px}
+.pw-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);width:36px;height:32px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.btn{border:1px solid transparent;border-radius:var(--radius-sm);padding:6px 14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;justify-content:center;background:var(--surface2);color:var(--text);border-color:var(--line)}
+.btn:hover{filter:brightness(.98)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-danger{background:var(--red-soft);color:var(--red);border-color:transparent}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn-ghost:hover{color:var(--text);background:var(--surface2)}
+.btn-block{width:100%}
+.btn-sm{padding:3px 9px;min-height:28px;font-size:12px}
+.login-err{display:none;background:var(--red-soft);color:var(--red);border-radius:var(--radius-sm);padding:7px 10px;font-size:12px;margin-bottom:12px}
+.login-err.show{display:block}
+.login-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);color:var(--muted);font-size:11.5px;line-height:1.7}
+.login-note code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:11.5px;color:var(--accent-text)}
+.kbd-hint{text-align:center;color:var(--faint);font-size:11px;margin-top:12px}
+
+/* ---------- app shell ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:960px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:14px;height:50px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;white-space:nowrap}
+.brand .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.tabs{display:flex;gap:2px;margin-left:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:none;background:none;padding:6px 12px;border-radius:20px;color:var(--muted);font-weight:500;white-space:nowrap;min-height:32px;text-decoration:none;display:inline-flex;align-items:center}
+.tab.active{background:var(--text);color:var(--bg)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:14px;padding:0}
+.icon-btn:hover{color:var(--text)}
+.wrap{max-width:960px;margin:0 auto;padding:14px 16px 48px}
+
+.warn-banner{display:flex;gap:10px;align-items:flex-start;background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:var(--radius);padding:10px 12px;margin-bottom:14px;font-size:12.5px}
+.warn-banner b{color:var(--amber)}
+.warn-banner button{margin-left:auto;flex-shrink:0}
+
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.page-head h2{font-size:17px;margin:0}
+.page-head p{margin:2px 0 0;color:var(--muted);font-size:12px;max-width:560px}
+.stats{display:flex;gap:18px;margin:12px 0 14px;flex-wrap:wrap}
+.stat b{font-size:17px;display:block;line-height:1.2}
+.stat span{color:var(--muted);font-size:11.5px}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.search-box{flex:1;min-width:170px;position:relative}
+.search-box input{padding-left:30px}
+.search-box::before{content:"⌕";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:16px;pointer-events:none}
+.toolbar select{width:auto;min-width:104px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:3px 11px;font-size:12px;color:var(--muted);min-height:28px;text-decoration:none;display:inline-flex;align-items:center}
+.chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);font-weight:500}
+
+/* entry list */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;align-items:center;gap:11px;padding:9px 12px;border-bottom:1px solid var(--line2)}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--surface2)}
+.avatar{width:30px;height:30px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}
+.row-main{flex:1;min-width:0}
+.row-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.row-title .site{font-weight:600;font-size:13px}
+.row-title .url{color:var(--faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:10.5px;padding:1px 7px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.cat{background:var(--accent-soft);border-color:transparent;color:var(--accent-text)}
+.row-sub{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub.hintline{white-space:normal;overflow:visible}
+.hint-cell{text-align:right;flex-shrink:0}
+.hint-val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600;letter-spacing:.02em}
+.hint-meta{color:var(--faint);font-size:11px}
+.row-actions{display:flex;gap:2px;flex-shrink:0}
+.row-actions .icon-btn{border:none;background:transparent;width:30px;height:30px;font-size:13px}
+.row-actions .icon-btn:hover{background:var(--surface);border:1px solid var(--line)}
+.empty{padding:34px 16px;text-align:center;color:var(--muted)}
+.empty .big{font-size:22px;margin-bottom:4px}
+.pw-cell{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600}
+.hist-line{color:var(--faint);font-size:11px;margin-top:2px}
+
+/* vault */
+.vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:10px}
+.vcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px}
+.vcard-top{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.vcard-top .avatar{width:28px;height:28px;font-size:12px;border-radius:7px}
+.vcard-top .t{font-weight:600}
+.vcard-top .lock{margin-left:auto;font-size:10.5px;color:var(--green);background:var(--green-soft);padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.vnum{font-family:ui-monospace,Menlo,monospace;font-size:14px;letter-spacing:.06em;font-weight:600;margin:2px 0}
+.vnote{color:var(--muted);font-size:12px;background:var(--surface2);border-radius:var(--radius-sm);padding:7px 9px;margin-top:8px;word-break:break-all;white-space:pre-wrap}
+.vfoot{display:flex;align-items:center;gap:4px;margin-top:10px}
+.vfoot .date{color:var(--faint);font-size:11px;margin-right:auto}
+
+/* settings */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.panel h3{margin:0 0 4px;font-size:14px}
+.panel p.desc{color:var(--muted);font-size:12px;margin:0 0 12px}
+.panel .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.theme-opts{display:flex;gap:8px}
+.theme-opt{flex:1;border:1px solid var(--line);border-radius:var(--radius);padding:10px;text-align:left;background:var(--surface)}
+.theme-opt.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.theme-opt .sw{display:flex;gap:4px;margin-bottom:7px}
+.theme-opt .sw i{width:16px;height:16px;border-radius:5px;display:block;border:1px solid rgba(0,0,0,.08)}
+.sec-list{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;line-height:1.9}
+.warn-text{color:var(--amber);font-size:12px}
+.err-text{color:var(--red);font-size:12px}
+.muted{color:var(--muted);font-size:12px}
+
+.file-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(20,15,10,.45);z-index:50;display:none;align-items:flex-end;justify-content:center;padding:0}
+.overlay.open{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;border-radius:16px 16px 0 0;padding:18px 18px 22px;animation:up .18s ease}
+@media(min-width:640px){.overlay{align-items:center;padding:20px}.sheet{border-radius:14px}}
+@keyframes up{from{transform:translateY(10px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.sheet{animation:none}}
+.sheet-head{display:flex;align-items:center;margin-bottom:14px}
+.sheet-head h3{margin:0;font-size:15px}
+.sheet-head .icon-btn{margin-left:auto}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-foot{display:flex;gap:8px;margin-top:16px}
+.sheet-foot .sp{flex:1}
+
+/* history timeline */
+.now-box{background:var(--accent-soft);border-radius:var(--radius);padding:11px 12px;margin-bottom:6px}
+.now-box .lab{font-size:11px;color:var(--accent-text);font-weight:700;letter-spacing:.04em}
+.now-box .val{font-family:ui-monospace,monospace;font-size:15px;font-weight:700;margin:2px 0}
+.tl{position:relative;margin:10px 0 0 6px;padding-left:18px;border-left:2px solid var(--line)}
+.tl-item{position:relative;padding:7px 0 9px}
+.tl-item::before{content:"";position:absolute;left:-24px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--faint)}
+.tl-item .when{font-size:11px;color:var(--faint)}
+.tl-item .hv{font-family:ui-monospace,monospace;font-weight:600;font-size:13px}
+.tl-item .ops{margin-left:auto;display:flex;gap:2px}
+.tl-item{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:12.5px;opacity:0;pointer-events:none;transition:.2s;z-index:99;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.foot-note{color:var(--faint);font-size:11px;text-align:center;margin-top:18px;line-height:1.8}
+@media(max-width:640px){
+  .hint-cell{display:none}
+  .row{gap:8px;padding:9px 10px}
+  .row-title .url{display:none}
+  .row-sub .hint-inline{font-weight:600;color:var(--text)}
+  .row-actions{gap:0}
+  .row-actions .icon-btn{width:28px;height:30px}
+  .panel .grid2,.form-row{grid-template-columns:1fr}
+  .brand span.name{display:none}
+}
+@media(min-width:641px){.row-sub .hint-inline{display:none}}
+/* theme switch (login + topbar) */
+.theme-switch{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface);flex-shrink:0}
+.theme-switch button{border:none;background:transparent;padding:4px 11px;font-size:12px;color:var(--muted);min-height:30px}
+.theme-switch button.active{background:var(--accent);color:#fff;font-weight:600}
+.login-theme-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.login-theme-row span{font-size:12px;color:var(--muted)}
+.eye-inline{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 6px;min-height:26px;vertical-align:middle}
+.eye-inline:hover{color:var(--text)}
+/* plain theme: squarer, sans headings, cooler feel */
+body[data-theme="plain"]{--radius:6px;--radius-sm:4px}
+body[data-theme="plain"] .serif{font-family:"Noto Sans SC",system-ui,sans-serif;letter-spacing:0}
+body[data-theme="plain"] .avatar{border-radius:5px}
+body[data-theme="plain"] .login-card{border-radius:8px}
+body[data-theme="plain"] .tab.active{background:var(--accent)}
+
+/* csv preview table */
+.csv-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.csv-table th,.csv-table td{border-bottom:1px solid var(--line2);padding:6px 8px;text-align:left;vertical-align:top}
+.csv-table th{color:var(--muted);font-weight:600}
+.csv-table tr.dup td{color:var(--muted)}
+.csv-table tr.err td{color:var(--red)}
+.file-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=file]{font-size:12px}
+.radio-row{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.radio-row label{display:flex;gap:5px;align-items:center;cursor:pointer}
+/* 照片缩略图 / 灯箱 / 分类管理 / 记事本 */
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;flex-shrink:0}
+.thumb-wrap{position:relative;width:56px;height:56px;flex-shrink:0}
+.thumb-wrap .thumb{width:100%;height:100%}
+.thumb-del{position:absolute;top:-6px;right:-6px;width:18px;height:18px;min-height:18px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:10px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.thumb-dl-wrap{position:relative;display:inline-block;flex-shrink:0}
+.thumb-dl{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;min-height:20px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.7);font-size:11px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;z-index:1}
+.switch-row{display:flex;align-items:center;gap:8px;font-size:14px}
+.row-photos{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.row-photos .thumb{width:44px;height:44px}
+.cat-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.cat-row input{flex:1}
+.cat-row .cnt{color:var(--faint);font-size:11px;white-space:nowrap}
+.attach-item{display:flex;gap:8px;align-items:center;background:var(--surface2);border-radius:var(--radius-sm);padding:6px 9px;margin-bottom:6px;font-size:12px}
+.attach-item .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attach-item .sz{color:var(--faint);font-size:11px;white-space:nowrap}
+.note-kind{font-size:10.5px;padding:1px 7px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.note-kind.voice{background:var(--amber-soft);border-color:transparent;color:var(--amber)}
+#photoModalImg,#photoModalVideo{max-width:100%;border-radius:8px;display:none}
+.mic-live{color:var(--red);font-weight:600}
+/* 详情页（全屏阅读，像原子笔记） */
+#detailView{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.detail-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line2);background:var(--bg)}
+.detail-head .icon-btn{font-size:20px;width:36px;height:36px;flex-shrink:0}
+.detail-head-title{font-size:14px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-scroll{flex:1;overflow-y:auto;padding:18px 20px calc(20px + env(safe-area-inset-bottom))}
+.detail-title{font-size:22px;font-weight:700;line-height:1.35;margin:2px 0 8px;word-break:break-word}
+.detail-meta{color:var(--muted);font-size:12px;margin-bottom:18px}
+.detail-meta .tag{margin-left:6px}
+.detail-sec{margin-bottom:16px}
+.detail-label{font-size:12px;color:var(--muted);margin-bottom:4px}
+.detail-value{font-size:14px;word-break:break-word}
+.detail-value.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.detail-value.pre{white-space:pre-wrap}
+.detail-foot{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.detail-foot .btn{flex:1}
+.row[data-open-entry],.row[data-open-note]{cursor:pointer}
+.vcard[data-open-vault]{cursor:pointer}
+</style>
+</head>
+<body data-theme="feiyue">
+
+<!-- ============ 登录页 ============ -->
+<div id="loginView">
+  <div class="login-card">
+    <div class="login-mark">🔐</div>
+    <h1 class="serif">个人电子密码本</h1>
+    <div class="author-line">飞越开发制作</div>
+    <p class="sub">单机版 · 数据只保存在这台设备上，不联网</p>
+    <div class="login-theme-row"><span>界面风格</span>
+      <div class="theme-switch" id="loginThemeSwitch">
+        <button type="button" data-theme-opt="feiyue" class="active">深紫</button>
+        <button type="button" data-theme-opt="plain">普通</button>
+      </div>
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginPw">主密码</label>
+        <div class="pw-wrap">
+          <input type="password" id="loginPw" placeholder="请输入主密码" autocomplete="current-password">
+          <button type="button" class="pw-eye" id="loginEye" title="显示/隐藏">👁</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">登 录</button>
+    </form>
+    <button type="button" class="btn btn-block" id="bioLoginBtn" style="display:none;margin-top:10px">👆 指纹解锁</button>
+    <button type="button" class="btn btn-block" id="showHintBtn" style="margin-top:10px">看提示词</button>
+    <div class="login-hint-box" id="hintBox" style="display:none"></div>
+    <div class="login-note" id="loginNote">主密码一旦忘记，数据无法恢复，请务必记牢。</div>
+    <div class="kbd-hint">本文件不联网 · 关闭页面即锁定</div>
+  </div>
+</div>
+
+<!-- ============ 首次设置页 ============ -->
+<div id="setupView" style="display:none">
+  <div class="login-card">
+    <div class="login-mark">🔐</div>
+    <h1 class="serif">个人电子密码本</h1>
+    <div class="author-line">飞越开发制作</div>
+    <p class="sub">第一次使用，先设置主密码。主密码只存在这台设备上，不联网。</p>
+    <div class="login-err" id="setupErr"></div>
+    <div class="field">
+      <label for="setupPw">设置主密码（至少 8 位，含两种以上字符类型）</label>
+      <div class="pw-wrap">
+        <input type="password" id="setupPw" placeholder="输入主密码" autocomplete="new-password">
+        <button type="button" class="pw-eye" id="setupPwEye" title="显示/隐藏">👁</button>
+      </div>
+      <div class="muted" id="setupPwStrength" style="margin-top:4px"></div>
+    </div>
+    <div class="field">
+      <label for="setupPw2">再输一次</label>
+      <input type="password" id="setupPw2" placeholder="再次输入主密码" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label for="setupHint">密码提示词（忘记密码时提醒自己，可空）</label>
+      <input type="text" id="setupHint" placeholder="例如：我的生日+名字拼音" autocomplete="off">
+    </div>
+    <div class="field" id="setupBioRow" style="display:none">
+      <label class="switch-row"><input type="checkbox" id="setupBioToggle"> <span>开启指纹解锁</span></label>
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="setupBtn">创建密码本</button>
+    <div class="kbd-hint">本文件不联网 · 关闭页面即锁定</div>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div id="appView" style="display:none">
+  <header class="topbar"><div class="topbar-in">
+    <div class="brand"><span class="mark">🔐</span><span class="name">个人电子密码本</span><span class="brand-by">飞越开发制作</span></div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="lockBtn" title="锁定">🔒</button>
+    </div>
+  </div></header>
+
+  <main class="wrap">
+    <!-- 账号页 -->
+    <section id="page-accounts">
+      <div class="page-head">
+        <div><h2>账号密码</h2><p>点 👁 查看密码，点 ⧉ 复制。密码只在你点开时解密，明文不存文件里。</p></div>
+        <div style="display:flex;gap:8px"><button type="button" class="btn" id="smartImportBtn">⬆ 导入 / 智能识别</button><button type="button" class="btn" id="copyAllBtn">⧉ 复制全部</button><button type="button" class="btn btn-primary" id="addEntryBtn">＋ 新增账号</button></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statEntries">0</b><span>账号</span></div>
+        <div class="stat"><b id="statVault">0</b><span>私密信息</span></div>
+        <div class="stat"><b id="statNotes">0</b><span>记事本</span></div>
+        <div class="stat"><b id="statSoon">0</b><span>本页显示</span></div>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><input type="text" id="searchInput" placeholder="搜索网站 / 账号 / 备注"></div>
+        <select id="catFilter"></select>
+        <select id="sortSel"><option value="new">最新在前</option><option value="old">最早在前</option><option value="name">按名称</option></select>
+        <button type="button" class="btn btn-sm" data-cat-manage>管理分类</button>
+      </div>
+      <div class="chips" id="catChips"></div>
+      <div class="list" id="entryList"></div>
+    </section>
+
+    <!-- 私密信息页 -->
+    <section id="page-vault" style="display:none">
+      <div class="page-head">
+        <div><h2>私密信息</h2><p>证件、银行卡、社保医保等号码，加密保存在本机。点 👁 查看完整号码。</p></div>
+        <div style="display:flex;gap:8px"><button type="button" class="btn" data-cat-manage>管理分类</button><button type="button" class="btn btn-primary" id="addVaultBtn">＋ 新增私密信息</button></div>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><input type="text" id="vaultSearchInput" placeholder="搜索名称 / 分类"></div>
+      </div>
+      <div class="vault-grid" id="vaultGrid" style="margin-top:12px"></div>
+    </section>
+
+    <!-- 记事本页 -->
+    <section id="page-notes" style="display:none">
+      <div class="page-head">
+        <div><h2>记事本</h2><p>文字、语音、文件、照片视频都记在这里，内容同样加密保存。</p></div>
+        <button type="button" class="btn btn-primary" id="addNoteBtn">＋ 写记事</button>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><input type="text" id="noteSearchInput" placeholder="搜索标题 / 内容"></div>
+      </div>
+      <div class="chips" id="noteKindChips"></div>
+      <div class="list" id="noteList" style="margin-top:4px"></div>
+    </section>
+
+    <!-- 设置页 -->
+    <section id="page-settings" style="display:none">
+      <div class="page-head"><div><h2>设置</h2><p>主密码、界面风格、备份与导入都在这里。</p></div></div>
+
+      <div class="panel">
+        <h3>修改主密码</h3>
+        <p class="desc">只重新包装数据密钥，账号和私密信息不用动。改完后需要重新登录。</p>
+        <div class="grid2">
+          <div class="field"><label>当前密码</label><input type="password" id="oldPw" autocomplete="current-password"></div>
+          <div></div>
+          <div class="field"><label>新密码（至少 8 位，需含两种以上字符类型）</label><input type="password" id="newPw" autocomplete="new-password"><div class="muted" id="newPwStrength" style="margin-top:4px"></div></div>
+          <div class="field"><label>再输一次新密码</label><input type="password" id="newPw2" autocomplete="new-password"></div>
+        </div>
+        <div class="err-text" id="pwErr" style="display:none"></div>
+        <div style="margin-top:10px"><button type="button" class="btn btn-primary" id="changePwBtn">修改主密码</button></div>
+      </div>
+
+      <div class="panel">
+        <h3>指纹解锁</h3>
+        <p class="desc">开启后，在登录页点“指纹解锁”，验证指纹即可登录，不用输主密码。主密码会加密保存在手机系统密钥库里，改主密码后自动同步。</p>
+        <label class="switch-row"><input type="checkbox" id="biometricToggle"> <span>开启指纹解锁</span></label>
+      </div>
+
+      <div class="panel">
+        <h3>界面风格</h3>
+        <p class="desc">换一套配色，立即生效。</p>
+        <div class="theme-opts">
+          <button type="button" class="theme-opt" data-theme-opt="feiyue"><span class="sw"><i style="background:#3d0f3f"></i><i style="background:#8b5cf6"></i><i style="background:#3b82f6"></i></span><b>深紫</b><br><span class="muted">默认 · 毛玻璃</span></button>
+          <button type="button" class="theme-opt" data-theme-opt="plain"><span class="sw"><i style="background:#f4f6f8"></i><i style="background:#245a8a"></i><i style="background:#18222b"></i></span><b>普通</b><br><span class="muted">浅灰底 · 藏青</span></button>
+          <button type="button" class="theme-opt" data-theme-opt="dark"><span class="sw"><i style="background:#191817"></i><i style="background:#d97b54"></i><i style="background:#ece7e0"></i></span><b>深色</b><br><span class="muted">深灰底 · 夜晚护眼</span></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>分类管理</h3>
+        <p class="desc">账号分类和私密信息类型自己定，没有写死的“其他”。</p>
+        <button type="button" class="btn" data-cat-manage>管理分类</button>
+      </div>
+
+      <div class="panel">
+        <h3>备份与恢复</h3>
+        <p class="desc">明文备份文件里是明文密码，请存在安全的地方，用完即删。加密备份用主密码加密，恢复时需要输入主密码。JSON 备份可以在本单机版和线上版之间互通导入。</p>
+        <div class="field"><label>备份目录</label><input type="text" id="backupDirInput" value="个人电子密码本备份"><p class="muted" style="margin:4px 0 0">手机上导出时，备份保存到“文档 / 备份目录”文件夹里；电脑浏览器上仍为下载文件。</p></div>
+        <p class="muted" id="storageUsage" style="margin:6px 0 0">本地数据约 — MB（上限约 5MB）</p>
+        <p class="muted" id="lastBackupText" style="margin:4px 0 0">上次备份：从未</p>
+        <div class="file-row">
+          <button type="button" class="btn" id="exportBtn">⬇ 导出备份 JSON</button>
+          <button type="button" class="btn" id="exportCsvBtn">⬇ 导出备份 CSV</button>
+          <button type="button" class="btn btn-primary" id="exportEncBtn">🔒 导出加密备份</button>
+          <button type="button" class="btn" id="exportCloudBtn">☁️ 导出到网盘（分享）</button>
+          <button type="button" class="btn" id="importCloudBtn">☁️ 从网盘导入</button>
+          <span class="muted">CSV 不含照片和附件</span>
+        </div>
+        <div class="file-row" style="margin-top:10px">
+          <button type="button" class="btn" id="importBtn">⬆ 导入备份 JSON</button>
+          <span class="radio-row">
+            <label><input type="radio" name="importMode" value="append" checked> 追加（跳过重复）</label>
+            <label><input type="radio" name="importMode" value="overwrite"> 覆盖（先清空再导入）</label>
+          </span>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" class="file-hidden">
+      </div>
+
+      <div class="panel">
+        <h3>从浏览器 / Bitwarden 导入（CSV）</h3>
+        <p class="desc">支持浏览器导出的 CSV（url / username / password 列）和 Bitwarden 导出的 CSV（login_uri / login_username / login_password 列）。先上传预览，确认后再导入。</p>
+        <div class="file-row">
+          <button type="button" class="btn" id="csvBtn">选择 CSV 文件</button>
+          <span class="muted" id="csvStatus"></span>
+        </div>
+        <input type="file" id="csvFile" accept=".csv,text/csv" class="file-hidden">
+        <div id="csvPreview"></div>
+      </div>
+
+      <div class="panel">
+        <h3>安全检查</h3>
+        <p class="desc">只在你点“开始检查”时解密比对，不自动跑。结果只显示网站名，不显示密码。</p>
+        <button type="button" class="btn" id="secCheckBtn">开始检查</button>
+        <div class="muted" id="secCheckResult" style="margin-top:10px;line-height:1.8">尚未检查</div>
+      </div>
+
+      <div class="panel">
+        <h3>关于本机版</h3>
+        <ul class="sec-list">
+          <li>不联网：这个文件不访问任何网络地址，数据只存在本机浏览器里。</li>
+          <li>加密：账号密码、私密号码都用 AES-256-GCM 加密，密钥由主密码保护。</li>
+          <li>换手机或清理浏览器数据会丢失记录，请定期导出 JSON 备份。</li>
+          <li>备份文件含明文密码，导入后请删除备份文件。</li>
+          <li>作者：飞越开发制作。</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h3 style="color:var(--red)">清空全部数据</h3>
+        <p class="desc">删除本机保存的全部账号、私密信息、记事本和密码历史，并回到首次设置页。此操作无法恢复。</p>
+        <button type="button" class="btn btn-danger" id="wipeBtn">清空全部数据</button>
+      </div>
+
+      <p class="muted" style="text-align:center;margin:20px 0 8px">版本 1.0 · 飞越开发制作</p>
+    </section>
+
+    <div class="foot-note">个人电子密码本 单机版 · 数据只保存在这台设备上<br>定期导出备份，换设备时用导入恢复</div>
+  </main>
+  <nav class="bottom-nav">
+    <button type="button" class="tab active" data-tab="accounts"><span class="ico">🔐</span>账号</button>
+    <button type="button" class="tab" data-tab="vault"><span class="ico">🛡️</span>私密信息</button>
+    <button type="button" class="tab" data-tab="notes"><span class="ico">📝</span>记事本</button>
+    <button type="button" class="tab" data-tab="settings"><span class="ico">⚙️</span>设置</button>
+  </nav>
+</div>
+
+<!-- ============ 详情页（全屏打开，像原子笔记） ============ -->
+<div id="detailView" style="display:none">
+  <div class="detail-head">
+    <button type="button" class="icon-btn" id="detailBack" title="返回">‹</button>
+    <span class="detail-head-title" id="detailHeadTitle"></span>
+  </div>
+  <div class="detail-scroll" id="detailBody"></div>
+  <div class="detail-foot" id="detailFoot"></div>
+</div>
+
+<!-- ============ 智能识别导入弹窗 ============ -->
+<div class="overlay" id="smartImportModal"><div class="sheet">
+  <div class="sheet-head"><h3>导入 / 智能识别</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <p class="muted" style="margin:0 0 10px">粘贴任意文本，或选一个 TXT 文件，自动识别账号、私密信息、记事。格式示例：项目：常用 / 子分类：购物 / 名称：淘宝 / 账号：xxx / 密码：yyy / 备注：zzz；也可以一行一条：名称 账号 密码。</p>
+  <div class="field"><label>文本内容</label><textarea id="siText" placeholder="把账号密码文本粘贴到这里" style="min-height:120px"></textarea></div>
+  <div class="file-row"><button type="button" class="btn btn-sm" id="siFileBtn">选择 TXT 文件</button><span class="muted">或直接粘贴，点“识别预览”</span></div>
+  <input type="file" id="siFileInput" accept=".txt,text/plain" class="file-hidden">
+  <div style="margin:10px 0"><button type="button" class="btn btn-primary" id="siParseBtn">识别预览</button></div>
+  <div id="siPreview"></div>
+  <div class="sheet-foot"><button type="button" class="btn sp" data-close>取消</button><button type="button" class="btn btn-primary sp" id="siConfirmBtn" disabled>确认导入</button></div>
+</div></div>
+
+<!-- ============ 账号弹窗 ============ -->
+<div class="overlay" id="entryModal"><div class="sheet">
+  <div class="sheet-head"><h3 id="entryModalTitle">新增账号</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <input type="hidden" id="entryId">
+  <div class="field"><label>网站 / 应用 *</label><input type="text" id="entrySite" placeholder="如：微信、工商银行"></div>
+  <div class="form-row">
+    <div class="field"><label>网址</label><input type="url" id="entryUrl" placeholder="https://"></div>
+    <div class="field"><label>账号</label><input type="text" id="entryUser" placeholder="用户名 / 手机号 / 邮箱"></div>
+  </div>
+  <div class="field"><label>密码 *</label>
+    <div class="pw-wrap"><input type="password" id="entryPassword" placeholder="请输入密码"><button type="button" class="pw-eye" id="entryPwEye">👁</button></div>
+    <div style="display:flex;gap:8px;margin-top:6px;align-items:center"><button type="button" class="btn btn-sm" id="genEntryPwBtn">🎲 生成强密码</button><span class="muted" id="entryPwStrength"></span></div>
+  </div>
+  <div class="field"><label>一次性验证码 TOTP（可选）</label><input type="text" id="entryTotp" placeholder="Base32 密钥，如 JBSW…，留空表示没有" autocomplete="off"></div>
+  <div class="form-row">
+    <div class="field"><label>密码提示</label><input type="text" id="entryHint" placeholder="如：生日+名字首字母"></div>
+    <div class="field"><label>分类</label><select id="entryCategory"></select></div>
+  </div>
+  <div class="field"><label>备注</label><textarea id="entryNote" placeholder="其他要记的"></textarea></div>
+  <div class="field"><label>照片（可多张）</label>
+    <div class="file-row"><button type="button" class="btn btn-sm" id="entryPhotoBtn">＋ 添加照片</button><span class="muted">照片会压缩后加密保存，单张不超过 800KB</span></div>
+    <input type="file" id="entryPhotoInput" accept="image/*" multiple class="file-hidden">
+    <div class="thumbs" id="entryPhotoThumbs"></div>
+  </div>
+  <div class="sheet-foot"><button type="button" class="btn sp" data-close>取消</button><button type="button" class="btn btn-primary sp" id="saveEntryBtn">保存</button></div>
+</div></div>
+
+<!-- ============ 私密信息弹窗 ============ -->
+<div class="overlay" id="vaultModal"><div class="sheet">
+  <div class="sheet-head"><h3 id="vaultModalTitle">新增私密信息</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <input type="hidden" id="vaultId">
+  <div class="field"><label>名称 *</label><input type="text" id="vaultTitle" placeholder="如：身份证、工商银行储蓄卡"></div>
+  <div class="field"><label>分类</label><select id="vaultCategory"></select></div>
+  <div class="field"><label>号码 *</label><input type="text" id="vaultNumber" placeholder="证件号 / 卡号" inputmode="numeric"></div>
+  <div class="field"><label>密码（可选）</label>
+    <div class="pw-wrap"><input type="password" id="vaultPassword" placeholder="可选，如银行卡密码"><button type="button" class="pw-eye" id="vaultPwEye">👁</button></div>
+    <div style="margin-top:6px"><button type="button" class="btn btn-sm" id="genVaultPwBtn">🎲 生成强密码</button></div>
+  </div>
+  <div class="field"><label>备注</label><textarea id="vaultNote" placeholder="如：有效期、开户行、备注"></textarea></div>
+  <div class="field"><label>照片（可多张，如证件正反面）</label>
+    <div class="file-row"><button type="button" class="btn btn-sm" id="vaultPhotoBtn">＋ 添加照片</button><span class="muted">照片会压缩后加密保存，单张不超过 800KB</span></div>
+    <input type="file" id="vaultPhotoInput" accept="image/*" multiple class="file-hidden">
+    <div class="thumbs" id="vaultPhotoThumbs"></div>
+  </div>
+  <div class="sheet-foot"><button type="button" class="btn sp" data-close>取消</button><button type="button" class="btn btn-primary sp" id="saveVaultBtn">保存</button></div>
+</div></div>
+
+<!-- ============ 记事弹窗 ============ -->
+<div class="overlay" id="noteModal"><div class="sheet">
+  <div class="sheet-head"><h3 id="noteModalTitle">写记事</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <input type="hidden" id="noteId">
+  <div class="field"><label>标题</label><input type="text" id="noteTitle" placeholder="记事标题"></div>
+  <div class="field"><label>内容</label><textarea id="noteContent" rows="5" placeholder="写点什么…"></textarea></div>
+  <div class="file-row" style="margin-bottom:10px">
+    <button type="button" class="btn btn-sm" id="noteMicBtn">🎤 语音输入</button>
+    <button type="button" class="btn btn-sm" id="notePhotoBtn">🖼 照片</button>
+    <button type="button" class="btn btn-sm" id="noteVideoBtn">🎬 视频</button>
+    <button type="button" class="btn btn-sm" id="noteFileBtn">📎 文件</button>
+    <span class="muted" id="noteRecState"></span>
+  </div>
+  <input type="file" id="notePhotoInput" accept="image/*" multiple class="file-hidden">
+  <input type="file" id="noteVideoInput" accept="video/*" multiple class="file-hidden">
+  <input type="file" id="noteFileInput" multiple class="file-hidden">
+  <div id="noteAttachList"></div>
+  <div class="sheet-foot"><button type="button" class="btn sp" data-close>取消</button><button type="button" class="btn btn-primary sp" id="saveNoteBtn">保存</button></div>
+</div></div>
+
+<!-- ============ 照片查看 ============ -->
+<div class="overlay" id="photoModal"><div class="sheet" style="max-width:640px;text-align:center">
+  <div class="sheet-head"><h3>查看</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <img id="photoModalImg" alt="照片">
+  <video id="photoModalVideo" controls playsinline></video>
+  <div id="photoModalName" class="muted" style="margin-top:8px"></div>
+</div></div>
+
+<!-- ============ 分类管理弹窗 ============ -->
+<div class="overlay" id="catModal"><div class="sheet">
+  <div class="sheet-head"><h3>管理分类</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <p class="desc muted" style="font-size:12px">分类自己定，没有写死的“其他”。删除分类时，该分类下的条目自动归入“未分类”，不会删除。</p>
+  <h4 style="margin:10px 0 6px;font-size:13px">账号分类</h4>
+  <div id="entryCatList"></div>
+  <div class="file-row" style="margin-top:8px"><input type="text" id="newEntryCat" placeholder="新分类名" style="flex:1;min-width:120px"><button type="button" class="btn btn-sm btn-primary" id="addEntryCatBtn">新增</button></div>
+  <h4 style="margin:16px 0 6px;font-size:13px">私密信息类型</h4>
+  <div id="vaultCatList"></div>
+  <div class="file-row" style="margin-top:8px"><input type="text" id="newVaultCat" placeholder="新类型名" style="flex:1;min-width:120px"><button type="button" class="btn btn-sm btn-primary" id="addVaultCatBtn">新增</button></div>
+</div></div>
+
+<!-- ============ 密码历史弹窗 ============ -->
+<div class="overlay" id="historyModal"><div class="sheet">
+  <div class="sheet-head"><h3>密码历史</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <input type="hidden" id="historyEntryId">
+  <div id="historyBody"></div>
+</div></div>
+
+<!-- ============ 二次确认弹窗 ============ -->
+<div class="overlay" id="confirmModal"><div class="sheet">
+  <div class="sheet-head"><h3>请确认</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <p id="confirmText" style="margin:4px 0 6px"></p>
+  <div class="sheet-foot"><button type="button" class="btn sp" data-close>取消</button><button type="button" class="btn btn-danger sp" id="confirmYes">确定</button></div>
+</div></div>
+
+  <!-- 密码输入弹窗（加密备份导入、开启指纹解锁时用） -->
+  <div class="overlay" id="pwPromptModal"><div class="sheet">
+    <div class="sheet-head"><h3 id="pwPromptTitle">请输入密码</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+    <div class="field"><input type="password" id="pwPromptInput" placeholder="请输入密码" autocomplete="current-password"></div>
+    <div class="sheet-foot"><button type="button" class="btn sp" data-close id="pwPromptCancel">取消</button><button type="button" class="btn btn-primary sp" id="pwPromptYes">确定</button></div>
+  </div></div>
+<div id="toast"></div>
+<script>
+/* 个人电子密码本单机版 · 纯前端，无任何网络请求。
+   加密与线上 Workers 版同一套：AES-256-GCM，密文 base64(nonce12+tag16+密文)；
+   DK 由主密码经 PBKDF2-SHA256（10 万次）派生的 KEK 包装；主密码哈希
+   pbkdf2$100000$<b64盐>$<b64哈希>。JSON 备份格式与线上版互通。 */
+(function () {
+'use strict';
+
+/* ---------- 小工具 ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function toast(msg) {
+  var t = $('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function () { t.classList.remove('show'); }, 2000);
+}
+var clipboardTimer = null;
+function copyText(txt, msg) {
+  function done() {
+    toast(msg || '已复制');
+    if (clipboardTimer) clearTimeout(clipboardTimer);
+    clipboardTimer = setTimeout(function () {
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('').catch(function () {}); } catch (e) {}
+    }, 30000);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, function () { fallback(); });
+  } else { fallback(); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动复制'); }
+    document.body.removeChild(ta);
+  }
+}
+function download(filename, text, type) {
+  var blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function b64encodeText(text) {
+  var bytes = new TextEncoder().encode(text);
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+/* 备份写文件（1.07）：手机上先写 文档/<备份目录>/<文件名>；
+   写失败改写缓存目录（download/<文件名>），再用系统分享让用户自己选保存位置；
+   没有 Share 插件时才走浏览器下载。返回值：'saved' 已保存，'download' 已走浏览器下载，'cancelled' 未保存。
+   注意：只有真正保存成功才调 markBackupDone()——以前三处调用方不管写没写成都调，
+   导致 Documents 写失败悄悄走浏览器下载（WebView 里 <a download> 没反应）时，
+   上次备份时间也被更新了，用户还以为备上了。 */
+async function saveBackupFile(filename, text, type) {
+  var dir = (store.backupDir || '个人电子密码本备份').trim() || '个人电子密码本备份';
+  var FS = capPlugin('Filesystem');
+  if (FS) {
+    try {
+      await FS.writeFile({
+        path: dir + '/' + filename,
+        data: b64encodeText(text),
+        directory: 'DOCUMENTS',
+        recursive: true
+      });
+      toast('已备份到 文档/' + dir + '/' + filename);
+      markBackupDone();
+      return 'saved';
+    } catch (e) { /* 写 Documents 失败，走下面的分享兜底 */ }
+    var Share = capPlugin('Share');
+    if (Share) {
+      try {
+        await FS.writeFile({ path: 'download/' + filename, data: b64encodeText(text), directory: 'CACHE', recursive: true });
+        var uri = await FS.getUri({ path: 'download/' + filename, directory: 'CACHE' });
+        await Share.share({ title: '备份文件', text: filename, url: uri.uri, dialogTitle: '保存备份到…' });
+        toast('已通过分享保存备份');
+        markBackupDone();
+        return 'saved';
+      } catch (e2) {
+        /* 用户在分享面板点了取消（Share 插件 reject "Share canceled"），或缓存写文件失败：备份没保存 */
+        toast('备份未保存，请重新导出');
+        return 'cancelled';
+      }
+    }
+  }
+  download(filename, text, type);
+  return 'download';
+}
+function nowStr() {
+  var d = new Date();
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function dateOnly(dt) { return (dt || '').slice(0, 10); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openModal(id) { var m = $(id); if (m) m.classList.add('open'); }
+function closeModal(id) { var m = $(id); if (m) m.classList.remove('open'); }
+window.closeModal = closeModal;
+document.querySelectorAll('.overlay').forEach(function (ov) {
+  ov.addEventListener('click', function (e) { if (e.target === ov) { if (ov.id === 'photoModal') pausePhotoVideo(); ov.classList.remove('open'); } });
+});
+document.querySelectorAll('[data-close]').forEach(function (b) {
+  b.addEventListener('click', function () { var ov = b.closest('.overlay'); if (ov && ov.id === 'photoModal') pausePhotoVideo(); if (ov) ov.classList.remove('open'); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(function (ov) { ov.classList.remove('open'); });
+});
+
+/* ---------- 加密（与线上版同一套） ---------- */
+var PBKDF2_ITERATIONS = 600000;
+var PBKDF2_ITERATIONS_LEGACY = 100000;
+function randomBytes(n) {
+  var b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  return b;
+}
+function b64encode(bytes) {
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function b64decode(b64) {
+  try {
+    var s = atob(b64);
+    var out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  } catch (e) { return null; }
+}
+async function pbkdf2(password, salt, len, iterations) {
+  len = len || 32;
+  iterations = iterations || PBKDF2_ITERATIONS;
+  var key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  var bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' }, key, len * 8);
+  return new Uint8Array(bits);
+}
+async function aesGcmEncrypt(key, plaintext) {
+  var nonce = randomBytes(12);
+  var k = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
+  var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, new TextEncoder().encode(plaintext));
+  var raw = new Uint8Array(12 + ct.byteLength);
+  raw.set(nonce, 0);
+  raw.set(new Uint8Array(ct), 12);
+  return b64encode(raw);
+}
+async function aesGcmDecrypt(key, b64) {
+  var raw = b64decode(b64);
+  if (!raw || raw.length < 28) return null;
+  var nonce = raw.slice(0, 12);
+  var ct = raw.slice(12);
+  try {
+    var k = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['decrypt']);
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, k, ct);
+    return new TextDecoder().decode(pt);
+  } catch (e) { return null; }
+}
+async function wrapDk(dk, password, salt, iterations) {
+  var kek = await pbkdf2(password, salt, 32, iterations || PBKDF2_ITERATIONS);
+  return aesGcmEncrypt(kek, b64encode(dk));
+}
+async function unwrapDk(wrapped, password, saltB64, iterations) {
+  var salt = b64decode(saltB64);
+  if (!salt) return null;
+  var kek = await pbkdf2(password, salt, 32, iterations || PBKDF2_ITERATIONS);
+  var dkB64 = await aesGcmDecrypt(kek, wrapped);
+  if (dkB64 === null) return null;
+  return b64decode(dkB64);
+}
+async function hashMaster(password, iterations) {
+  var salt = randomBytes(16);
+  var hash = await pbkdf2(password, salt, 32, iterations || PBKDF2_ITERATIONS);
+  return 'pbkdf2$' + (iterations || PBKDF2_ITERATIONS) + '$' + b64encode(salt) + '$' + b64encode(hash);
+}
+async function verifyMaster(password, stored) {
+  var parts = String(stored || '').split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  var salt = b64decode(parts[2]);
+  var want = b64decode(parts[3]);
+  if (!salt || !want) return false;
+  var iters = parseInt(parts[1], 10);
+  if (!iters || iters < 1000 || iters > 2000000) iters = PBKDF2_ITERATIONS_LEGACY;
+  var got = await pbkdf2(password, salt, 32, iters);
+  if (got.length !== want.length) return false;
+  var diff = 0;
+  for (var i = 0; i < got.length; i++) diff |= got[i] ^ want[i];
+  return diff === 0;
+}
+function masterHashIterations(stored) {
+  var parts = String(stored || '').split('$');
+  var iters = parseInt(parts[1] || '', 10);
+  return (iters && iters >= 1000 && iters <= 2000000) ? iters : PBKDF2_ITERATIONS_LEGACY;
+}
+function maskSecret(s) {
+  var chars = Array.from(s || '');
+  if (chars.length <= 1) return s || '';
+  if (chars.length === 2) return chars[0] + '...';
+  return chars[0] + '...' + chars[chars.length - 1];
+}
+function maskNumber(s) {
+  var digits = String(s || '').replace(/\D/g, '');
+  var len = digits.length;
+  if (len <= 4) return s === '' ? '' : maskSecret(s);
+  if (len <= 8) return digits.slice(0, 2) + ' **** ' + digits.slice(-2);
+  return digits.slice(0, 4) + ' **** **** ' + digits.slice(-4);
+}
+function genPassword(len) {
+  len = len || 16;
+  var lower = 'abcdefghjkmnpqrstuvwxyz';
+  var upper = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  var digits = '23456789';
+  var symbols = '!@#$%^&*()-_=+';
+  var all = lower + upper + digits + symbols;
+  var rnd = crypto.getRandomValues(new Uint8Array(len + 4));
+  var out = [lower, upper, digits, symbols].map(function (set, i) { return set[rnd[i] % set.length]; });
+  for (var i = out.length; i < len; i++) out.push(all[rnd[i] % all.length]);
+  for (var j = out.length - 1; j > 0; j--) {
+    var k = rnd[j] % (j + 1);
+    var tmp = out[j]; out[j] = out[k]; out[k] = tmp;
+  }
+  return out.join('');
+}
+function pwStrength(pw) {
+  var s = String(pw || '');
+  var classes = 0;
+  if (/[a-z]/.test(s)) classes++;
+  if (/[A-Z]/.test(s)) classes++;
+  if (/[0-9]/.test(s)) classes++;
+  if (/[^A-Za-z0-9]/.test(s)) classes++;
+  var score = 0;
+  if (s.length >= 8) score++;
+  if (s.length >= 12) score++;
+  if (s.length >= 16) score++;
+  if (classes >= 2) score++;
+  if (classes >= 3) score++;
+  if (score > 4) score = 4;
+  var labels = ['很弱', '弱', '一般', '较强', '强'];
+  return { score: score, label: labels[score], classes: classes };
+}
+function updatePwStrength(el, pw) {
+  if (!el) return;
+  if (!pw) { el.textContent = ''; return; }
+  var r = pwStrength(pw);
+  el.textContent = '强度：' + r.label + '（' + pw.length + ' 位，' + r.classes + ' 类字符）';
+}
+var COMMON_PASSWORDS = ['123456', '12345678', '123456789', 'password', 'qwerty', '111111', '123123', 'abc123', 'password1', '1234567890', '000000', '654321'];
+function base32Decode(str) {
+  var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  var clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  var bits = '';
+  for (var i = 0; i < clean.length; i++) bits += alphabet.indexOf(clean[i]).toString(2).padStart(5, '0');
+  var bytes = [];
+  for (var j = 0; j + 8 <= bits.length; j += 8) bytes.push(parseInt(bits.slice(j, j + 8), 2));
+  return new Uint8Array(bytes);
+}
+async function totpCode(secret, when) {
+  try {
+    var key = base32Decode(secret);
+    if (!key.length) return null;
+    var counter = Math.floor((when || Date.now()) / 30000);
+    var buf = new ArrayBuffer(8);
+    var view = new DataView(buf);
+    view.setUint32(0, Math.floor(counter / 4294967296));
+    view.setUint32(4, counter >>> 0);
+    var cryptoKey = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    var sig = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, buf));
+    var offset = sig[sig.length - 1] & 0x0f;
+    var code = ((sig[offset] & 0x7f) << 24) | ((sig[offset + 1] & 0xff) << 16) | ((sig[offset + 2] & 0xff) << 8) | (sig[offset + 3] & 0xff);
+    return String(code % 1000000).padStart(6, '0');
+  } catch (e) { return null; }
+}
+function totpSecondsLeft(when) { return 30 - Math.floor(((when || Date.now()) / 1000) % 30); }
+/* 解析私密信息 note_enc 解密后的 JSON：{num, note, password}。
+   老数据只有 {num, note}，缺 password 即为空；更老的数据可能直接是号码明文。 */
+function parseVaultData(plain) {
+  var data = { num: '', note: '', password: '' };
+  if (plain === null || plain === undefined) return data;
+  try {
+    var j = JSON.parse(plain);
+    data.num = j.num || '';
+    data.note = j.note || '';
+    data.password = j.password || '';
+  } catch (e) { data.num = plain; }
+  return data;
+}
+
+/* ---------- 本机存储 ---------- */
+var LS_KEY = 'feiyue-mimaben-v1';   // 新应用键名，与账密管家不共用
+var LS_BAK_KEY = LS_KEY + '.bak';
+var LS_CORRUPT_PREFIX = LS_KEY + '.corrupt.';
+var DEFAULT_ENTRY_CATS = ['开发', '邮箱', '社交', '银行支付', '购物', '政务'];
+var DEFAULT_VAULT_CATS = ['证件', '银行卡', '社保医保', '账号卡号'];
+var AVATAR_COLORS = ['#bc5837', '#245a8a', '#2f7d4f', '#9a6b12', '#7a4a8a', '#a03d3d', '#3d7a8a'];
+
+var store = null;   // 持久数据（localStorage）
+var DK = null;      // 数据密钥，只在内存里，锁定即清除
+var currentTab = 'accounts';
+var csvPreview = null;
+var photoCache = {};      // 照片解密缓存（仅内存）：'e12' / 'v3' -> [dataUrl]
+var notePhotoCache = {};  // 记事本附件解密缓存：noteId -> [{name, mime, dataUrl}]
+
+function defaultStore() {
+  return {
+    master_hash: '', master_hint: '', is_default: '0', dk_salt: '', dk_wrapped: '', dk_iter: PBKDF2_ITERATIONS_LEGACY,
+    theme: 'feiyue', fail_count: 0, fail_until: 0, backupDir: '个人电子密码本备份', lastBackupAt: null, biometric: false,
+    entryCats: DEFAULT_ENTRY_CATS.slice(), vaultCats: DEFAULT_VAULT_CATS.slice(),
+    entries: [], history: [], vault: [], notes: [],
+    seq: { entry: 1, hist: 1, vault: 1, note: 1 }
+  };
+}
+function loadStore() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      var d = JSON.parse(raw);
+      if (d && Array.isArray(d.entries)) {
+        // 老版本迁移：补自定义分类、记事本；写死的“其他”分类改为“未分类”
+        if (!Array.isArray(d.entryCats)) d.entryCats = DEFAULT_ENTRY_CATS.slice();
+        if (!Array.isArray(d.vaultCats)) d.vaultCats = DEFAULT_VAULT_CATS.slice();
+        d.entryCats = d.entryCats.filter(function (c) { return c !== '其他'; });
+        d.vaultCats = d.vaultCats.filter(function (c) { return c !== '其他'; });
+        if (!Array.isArray(d.notes)) d.notes = [];
+        if (typeof d.backupDir !== 'string' || !d.backupDir.trim()) d.backupDir = '个人电子密码本备份';
+        if (typeof d.lastBackupAt !== 'number') d.lastBackupAt = null;
+        if (typeof d.biometric !== 'boolean') d.biometric = false;
+        if (!Array.isArray(d.vault)) d.vault = [];
+        d.entries.forEach(function (e) { if (!Array.isArray(e.photos_files)) e.photos_files = []; });
+        d.vault.forEach(function (v) { if (!Array.isArray(v.photos_files)) v.photos_files = []; });
+        d.notes.forEach(function (n) { if (!Array.isArray(n.attachments_files)) n.attachments_files = []; });
+        if (!d.seq) d.seq = { entry: 1, hist: 1, vault: 1, note: 1 };
+        if (!d.seq.note) d.seq.note = 1;
+        if (typeof d.dk_iter !== 'number') d.dk_iter = PBKDF2_ITERATIONS_LEGACY;
+        if (typeof d.master_hint !== 'string') d.master_hint = '';
+        if (typeof d.fail_until !== 'number') d.fail_until = 0;
+        d.entries.forEach(function (e) { if (e.category === '其他') e.category = '未分类'; });
+        if (Array.isArray(d.vault)) d.vault.forEach(function (v) { if (v.category === '其他') v.category = '未分类'; });
+        return d;
+      }
+    }
+  } catch (e) { /* 主数据损坏，下面走备份恢复 */ }
+  try {
+    var bakRaw = localStorage.getItem(LS_BAK_KEY);
+    if (bakRaw) {
+      var bd = JSON.parse(bakRaw);
+      if (bd && Array.isArray(bd.entries)) return bd;
+    }
+  } catch (e2) { /* 备份也损坏 */ }
+  try {
+    var bad = localStorage.getItem(LS_KEY) || '';
+    if (bad) localStorage.setItem(LS_CORRUPT_PREFIX + Date.now(), bad);
+  } catch (e3) { /* 忽略 */ }
+  return defaultStore();
+}
+function saveStore() {
+  try {
+    var cur = localStorage.getItem(LS_KEY);
+    if (cur) { try { JSON.parse(cur); localStorage.setItem(LS_BAK_KEY, cur); } catch (e0) { /* 旧数据本身已损坏，不覆盖备份 */ } }
+    localStorage.setItem(LS_KEY, JSON.stringify(store));
+  } catch (e) { toast('保存失败：浏览器存储空间不足或被禁用'); }
+}
+function avatarColor(name) {
+  var h = 0;
+  var s = String(name || '?');
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+/* ---------- 主题 ---------- */
+function applyTheme() {
+  var t = (store.theme === 'plain' || store.theme === 'dark' || store.theme === 'feiyue') ? store.theme : 'feiyue';
+  document.body.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-opt]').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-theme-opt') === t);
+  });
+}
+document.querySelectorAll('[data-theme-opt]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    store.theme = b.getAttribute('data-theme-opt');
+    saveStore();
+    applyTheme();
+  });
+});
+
+/* ---------- 登录 / 锁定 ---------- */
+function showLogin(msg) {
+  DK = null;
+  if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  stopTotpTimer();
+  shownPwds = {};   // 锁定即清掉已显示的密码明文，下次解锁重新渲染为掩码
+  shownNums = {};
+  shownVaultPwds = {};
+  photoCache = {};
+  notePhotoCache = {};
+  var dv = $('detailView');
+  if (dv) { dv.style.display = 'none'; detailCtx = null; }
+  $('appView').style.display = 'none';
+  $('setupView').style.display = 'none';
+  $('loginView').style.display = '';
+  $('loginPw').value = '';
+  var err = $('loginErr');
+  if (msg) { err.textContent = msg; err.classList.add('show'); }
+  else err.classList.remove('show');
+  updateBioLoginBtn();
+  setTimeout(function () { $('loginPw').focus(); }, 50);
+}
+/* 登录成功后弹一次备份提醒 */
+function checkBackupReminder() {
+  var lb = store.lastBackupAt;
+  if (!lb) { toast('你还没有备份过，去设置里导出备份'); return; }
+  var days = Math.floor((Date.now() - lb) / 86400000);
+  if (days >= 30) toast('你已经 ' + days + ' 天没有备份了，去设置里导出备份');
+}
+/* 用主密码走完整登录流程（表单登录、指纹登录共用）；成功返回 true */
+async function tryLogin(pw) {
+  if (store.fail_until && Date.now() < store.fail_until) {
+    var left = Math.ceil((store.fail_until - Date.now()) / 1000);
+    showLogin('登录已锁定，请 ' + left + ' 秒后再试');
+    return false;
+  }
+  var ok = await verifyMaster(pw, store.master_hash);
+  if (!ok) {
+    store.fail_count = (store.fail_count || 0) + 1;
+    if (store.fail_count >= 5) {
+      store.fail_until = Date.now() + Math.min((store.fail_count - 4) * 60, 300) * 1000;
+    }
+    saveStore();
+    var wait = Math.min(store.fail_count, 5);
+    await sleep(wait * 1000);
+    showLogin('主密码不正确（已连续输错 ' + store.fail_count + ' 次）');
+    return false;
+  }
+  var dk = await unwrapDk(store.dk_wrapped, pw, store.dk_salt, store.dk_iter || PBKDF2_ITERATIONS_LEGACY);
+  if (!dk) { showLogin('数据密钥解不开，请检查主密码'); return false; }
+  DK = dk;
+  store.fail_count = 0;
+  store.fail_until = 0;
+  try {
+    if (masterHashIterations(store.master_hash) < PBKDF2_ITERATIONS || (store.dk_iter || 0) < PBKDF2_ITERATIONS) {
+      var newSalt = randomBytes(16);
+      store.dk_wrapped = await wrapDk(DK, pw, newSalt, PBKDF2_ITERATIONS);
+      store.dk_salt = b64encode(newSalt);
+      store.dk_iter = PBKDF2_ITERATIONS;
+      store.master_hash = await hashMaster(pw, PBKDF2_ITERATIONS);
+    }
+  } catch (e) { /* 升级失败不影响本次登录，下次再试 */ }
+  saveStore();
+  showApp();
+  checkBackupReminder();
+  migrateInlineFiles();
+  return true;
+}
+function showApp() {
+  $('loginView').style.display = 'none';
+  $('setupView').style.display = 'none';
+  $('appView').style.display = '';
+  renderAll();
+  resetIdleTimer();
+}
+$('loginEye').addEventListener('click', function () {
+  var i = $('loginPw');
+  i.type = i.type === 'password' ? 'text' : 'password';
+});
+/* ---------- 首次设置页 ---------- */
+function showSetup(msg) {
+  DK = null;
+  if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  stopTotpTimer();
+  $('appView').style.display = 'none';
+  $('loginView').style.display = 'none';
+  $('setupView').style.display = '';
+  $('setupPw').value = ''; $('setupPw2').value = ''; $('setupHint').value = '';
+  var err = $('setupErr');
+  if (msg) { err.textContent = msg; err.classList.add('show'); }
+  else err.classList.remove('show');
+  updatePwStrength($('setupPwStrength'), '');
+  updateSetupBioRow();
+  setTimeout(function () { $('setupPw').focus(); }, 50);
+}
+async function updateSetupBioRow() {
+  var row = $('setupBioRow');
+  if (!row) return;
+  row.style.display = 'none';
+  var Bio = capPlugin(BIO_PLUGIN);
+  if (!Bio) return;
+  try {
+    var av = await Bio.isAvailable();
+    if (av && av.isAvailable) row.style.display = '';
+  } catch (e) { /* 不可用则不显示 */ }
+}
+$('setupPwEye').addEventListener('click', function () {
+  var i = $('setupPw');
+  i.type = i.type === 'password' ? 'text' : 'password';
+});
+$('setupPw').addEventListener('input', function () {
+  updatePwStrength($('setupPwStrength'), $('setupPw').value);
+});
+$('setupBtn').addEventListener('click', async function () {
+  var pw = $('setupPw').value;
+  var pw2 = $('setupPw2').value;
+  var hint = $('setupHint').value.trim();
+  var errBox = $('setupErr');
+  function fail(msg) { errBox.textContent = msg; errBox.classList.add('show'); }
+  errBox.classList.remove('show');
+  if (Array.from(pw).length < 8) { fail('主密码至少 8 位'); return; }
+  if (COMMON_PASSWORDS.indexOf(pw.toLowerCase()) !== -1) { fail('主密码太常见，换一个'); return; }
+  var st = pwStrength(pw);
+  if (st.classes < 2) { fail('主密码至少含两种字符类型（大小写字母、数字、符号）'); return; }
+  if (pw !== pw2) { fail('两次输入的主密码不一致'); return; }
+  var btn = $('setupBtn');
+  btn.disabled = true;
+  try {
+    var dk = randomBytes(32);
+    var salt = randomBytes(16);
+    store.dk_wrapped = await wrapDk(dk, pw, salt, PBKDF2_ITERATIONS);
+    store.dk_salt = b64encode(salt);
+    store.dk_iter = PBKDF2_ITERATIONS;
+    store.master_hash = await hashMaster(pw, PBKDF2_ITERATIONS);
+    store.master_hint = hint;
+    store.is_default = '0';
+    DK = dk;
+    if ($('setupBioToggle').checked) {
+      var Bio = capPlugin(BIO_PLUGIN);
+      var SS = capPlugin(SS_PLUGIN);
+      if (Bio && SS) {
+        try {
+          await Bio.verifyIdentity({ reason: '验证指纹以开启指纹解锁', title: '个人电子密码本', subtitle: '指纹解锁', description: '验证指纹以开启指纹解锁' });
+          await SS.set({ key: SS_MASTER_KEY, value: pw });
+          store.biometric = true;
+        } catch (e) { store.biometric = false; }
+      }
+    }
+    saveStore();
+    showApp();
+    toast('密码本已创建');
+  } finally { btn.disabled = false; }
+});
+$('showHintBtn').addEventListener('click', function () {
+  var box = $('hintBox');
+  if (!box) return;
+  if (box.style.display === '') { box.style.display = 'none'; return; }
+  if (store.master_hint) { box.textContent = '密码提示词：' + store.master_hint; box.style.display = ''; }
+  else toast('没有设置密码提示词');
+});
+$('loginForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var pw = $('loginPw').value;
+  if (!pw) { toast('请输入主密码'); return; }
+  var btn = $('loginBtn');
+  btn.disabled = true;
+  btn.textContent = '验证中…';
+  try {
+    await tryLogin(pw);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '登 录';
+  }
+});
+/* ---------- 指纹解锁（1.05） ---------- */
+function isUserCancelled(e) {
+  var m = String((e && (e.message || e)) || '');
+  return /cancel/i.test(m) || /用户取消/.test(m);
+}
+async function updateBioLoginBtn() {
+  var btn = $('bioLoginBtn');
+  if (!btn) return;
+  btn.style.display = 'none';
+  if (!store || !store.biometric) return;
+  var Bio = capPlugin(BIO_PLUGIN);
+  if (!Bio) return;
+  try {
+    var av = await Bio.isAvailable();
+    if (av && av.isAvailable) btn.style.display = '';
+  } catch (e) { /* 不可用则不显示 */ }
+}
+$('bioLoginBtn').addEventListener('click', async function () {
+  var Bio = capPlugin(BIO_PLUGIN);
+  var SS = capPlugin(SS_PLUGIN);
+  if (!Bio || !SS) { toast('当前设备不支持指纹解锁'); return; }
+  try {
+    await Bio.verifyIdentity({ reason: '验证指纹以解锁个人电子密码本', title: '个人电子密码本', subtitle: '指纹解锁', description: '验证指纹以解锁个人电子密码本' });
+  } catch (e) {
+    if (!isUserCancelled(e)) toast('指纹验证失败');
+    return;
+  }
+  var res = null;
+  try { res = await SS.get({ key: SS_MASTER_KEY }); } catch (e) { res = null; }
+  if (!res || !res.value) { toast('指纹信息已失效，请用主密码登录'); return; }
+  var btn = $('bioLoginBtn');
+  btn.disabled = true;
+  try { await tryLogin(res.value); }
+  finally { btn.disabled = false; }
+});
+$('biometricToggle').addEventListener('change', async function () {
+  var tgl = $('biometricToggle');
+  if (tgl.checked) {
+    var Bio = capPlugin(BIO_PLUGIN);
+    if (!Bio) { toast('当前设备不支持指纹解锁'); tgl.checked = false; return; }
+    var av = null;
+    try { av = await Bio.isAvailable(); } catch (e) { av = null; }
+    if (!av || !av.isAvailable) { toast('当前设备不支持指纹解锁'); tgl.checked = false; return; }
+    try {
+      await Bio.verifyIdentity({ reason: '验证指纹以开启指纹解锁', title: '个人电子密码本', subtitle: '指纹解锁', description: '验证指纹以开启指纹解锁' });
+    } catch (e) {
+      if (!isUserCancelled(e)) toast('指纹验证失败');
+      tgl.checked = false;
+      return;
+    }
+    askPassword('请输入当前主密码，用于开启指纹解锁', async function (pw) {
+      if (!pw) { tgl.checked = false; return; }
+      if (!(await verifyMaster(pw, store.master_hash))) { toast('主密码不正确'); tgl.checked = false; return; }
+      var SS = capPlugin(SS_PLUGIN);
+      if (!SS) { toast('当前设备不支持安全存储'); tgl.checked = false; return; }
+      try {
+        await SS.set({ key: SS_MASTER_KEY, value: pw });
+      } catch (e) { toast('保存指纹信息失败'); tgl.checked = false; return; }
+      store.biometric = true;
+      saveStore();
+      toast('指纹解锁已开启');
+    });
+  } else {
+    var SS2 = capPlugin(SS_PLUGIN);
+    if (SS2) { try { await SS2.remove({ key: SS_MASTER_KEY }); } catch (e) { /* 忽略 */ } }
+    store.biometric = false;
+    saveStore();
+    toast('指纹解锁已关闭');
+  }
+});
+$('lockBtn').addEventListener('click', function () {
+  showLogin('');
+  toast('已锁定');
+});
+var idleTimer = null;
+function resetIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  if (!DK) return;
+  idleTimer = setTimeout(function () {
+    if (DK) { showLogin('已因闲置自动锁定'); toast('已因闲置自动锁定'); }
+  }, 120000);
+}
+['pointerdown', 'keydown', 'input', 'touchstart'].forEach(function (ev) {
+  document.addEventListener(ev, function () { if (DK) resetIdleTimer(); }, { passive: true });
+});
+var lockTimer = null;
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden && DK) {
+    // 切后台 30 秒后自动锁定（留 30 秒是避免文件选择等短暂切后台时误锁）
+    lockTimer = setTimeout(function () { showLogin(''); toast('已自动锁定'); }, 30000);
+  } else if (lockTimer) {
+    clearTimeout(lockTimer);
+    lockTimer = null;
+  }
+});
+
+/* ---------- 页签 ---------- */
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+  });
+  $('page-accounts').style.display = tab === 'accounts' ? '' : 'none';
+  $('page-vault').style.display = tab === 'vault' ? '' : 'none';
+  $('page-notes').style.display = tab === 'notes' ? '' : 'none';
+  $('page-settings').style.display = tab === 'settings' ? '' : 'none';
+  if (tab === 'accounts') renderEntries();
+  if (tab === 'vault') renderVault();
+  if (tab === 'notes') renderNotes();
+  if (tab === 'settings') { $('backupDirInput').value = store.backupDir || '个人电子密码本备份'; $('biometricToggle').checked = !!store.biometric; renderStorageUsage(); renderLastBackup(); renderCsvPreview(); }
+}
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+});
+function renderAll() {
+  $('statEntries').textContent = store.entries.length;
+  $('statVault').textContent = store.vault.length;
+  $('statNotes').textContent = store.notes.length;
+  buildCatFilter();
+  renderEntries();
+  renderVault();
+  renderNotes();
+}
+
+/* ---------- 分类（自定义，无写死的“其他”） ---------- */
+function entryCats() { return (store.entryCats && store.entryCats.length) ? store.entryCats : ['未分类']; }
+function vaultCats() { return (store.vaultCats && store.vaultCats.length) ? store.vaultCats : ['未分类']; }
+function fillCatSelect(sel, cats, current) {
+  var list = cats.slice();
+  if (current && list.indexOf(current) === -1) list.push(current);
+  sel.innerHTML = list.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+  sel.value = current || list[0] || '';
+}
+function initCatSelects() {
+  fillCatSelect($('entryCategory'), entryCats(), $('entryCategory').value || entryCats()[0]);
+  fillCatSelect($('vaultCategory'), vaultCats(), $('vaultCategory').value || vaultCats()[0]);
+}
+
+/* ---------- 照片 / 附件 ---------- */
+function compressImage(file) {
+  return new Promise(function (resolve, reject) {
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var max = 1280;
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var scale = Math.min(1, max / Math.max(w, h));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+    img.src = url;
+  });
+}
+function readFileAsDataUrl(file) {
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader();
+    r.onload = function () { resolve(r.result); };
+    r.onerror = function () { reject(new Error('文件读取失败')); };
+    r.readAsDataURL(file);
+  });
+}
+
+/* ---------- 原生插件（真机）/ 浏览器回落 ---------- */
+/* 1.03 的教训：file input 藏起来（display:none 或 .file-hidden）后，真机 WebView 里点按钮打不开系统选择器。
+   1.04 改走原生插件：照片用 Camera，视频/文件用 FilePicker，语音用 VoiceRecorder；没有插件时再回落到 file input。 */
+function capPlugin(name) {
+  try {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name]) return window.Capacitor.Plugins[name];
+  } catch (e) { /* 忽略 */ }
+  return null;
+}
+function isUserCancelled(e) {
+  var m = (e && e.message) || '';
+  return /cancel/i.test(m);
+}
+function compressDataUrl(dataUrl) {
+  // 与 compressImage 同规格：最长边 1280，JPEG 0.82
+  return new Promise(function (resolve, reject) {
+    var img = new Image();
+    img.onload = function () {
+      var max = 1280;
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var scale = Math.min(1, max / Math.max(w, h));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function () { reject(new Error('图片读取失败')); };
+    img.src = dataUrl;
+  });
+}
+async function pickPhotoDataUrl() {
+  // 真机走原生相册，返回压缩后的 dataUrl；没有 Camera 插件返回 null，调用方走 file input
+  var Camera = capPlugin('Camera');
+  if (!Camera) return null;
+  try {
+    var photo = await Camera.getPhoto({ quality: 85, allowEditing: false, resultType: 'dataUrl', source: 'PHOTOS' });
+    var dataUrl = photo && photo.dataUrl;
+    if (!dataUrl && photo && photo.webPath) {
+      var resp = await fetch(photo.webPath);
+      var blob = await resp.blob();
+      dataUrl = await readFileAsDataUrl(blob);
+    }
+    if (!dataUrl) return null;
+    return await compressDataUrl(dataUrl);
+  } catch (e) {
+    if (isUserCancelled(e)) return null;   // 用户取消，不提示
+    toast('选择照片失败');
+    return null;
+  }
+}
+function addPhotoDataUrl(list, renderFn, u, limitMsg) {
+  if (list.length >= 6) { toast(limitMsg); return; }
+  if (!u || u.length > 800 * 1024 * 1.37) { toast('照片压缩后仍太大，已跳过'); return; }
+  list.push(u);
+  renderFn();
+}
+function photoFileName() {
+  var t = nowStr().replace(/-/g, '').replace(' ', '_').replace(/:/g, '');
+  return '照片_' + t + '.jpg';
+}
+function mimeByExt(name) {
+  var ext = (name || '').split('.').pop().toLowerCase();
+  var map = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', pdf: 'application/pdf', txt: 'text/plain', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', zip: 'application/zip' };
+  return map[ext] || '';
+}
+async function pickNoteFilesNative(kind) {
+  // kind: 'video' | 'file'；返回 true 表示已走原生插件处理（成功、取消或失败都算），调用方不再回落到 file input
+  var FP = capPlugin('FilePicker');
+  if (!FP) return false;
+  try {
+    var res = kind === 'video' ? await FP.pickVideos({ readData: true }) : await FP.pickFiles({ readData: true });
+    var files = (res && res.files) || [];
+    for (var i = 0; i < files.length; i++) {
+      if (noteAttachList.length >= 6) { toast('一条记事最多 6 个附件'); break; }
+      var f = files[i];
+      if (f.size && f.size > attSizeLimit()) { toast('文件 ' + (f.name || '') + ' 太大，已跳过（单个不超过 ' + attLimitText() + '）'); continue; }
+      if (!f.data) { toast('文件 ' + (f.name || '') + ' 读取失败'); continue; }
+      var mime = f.mimeType || mimeByExt(f.name) || 'application/octet-stream';
+      var dataUrl = 'data:' + mime + ';base64,' + f.data;
+      if (dataUrl.length > attSizeLimit() * 1.37) { toast('文件 ' + (f.name || '') + ' 太大，已跳过（单个不超过 ' + attLimitText() + '）'); continue; }
+      noteAttachList.push({ name: f.name || '文件', mime: mime, dataUrl: dataUrl });
+    }
+    renderNoteAttachList();
+  } catch (e) {
+    if (!isUserCancelled(e)) toast('选择文件失败');
+  }
+  return true;
+}
+/* 1.05 文件存储：照片和附件改存手机文件（应用私有目录，DK 加密），store 里只存路径引用。
+   Filesystem 插件不存在时（浏览器预览、旧测试环境）回落到原来的 localStorage 内联方式。
+   注意：旧测试里的 Filesystem mock 只有 writeFile，hasFileStorage 要求读/写/删齐全才算可用。 */
+var BIO_PLUGIN = 'NativeBiometric';      // @capgo/capacitor-native-biometric，registerPlugin('NativeBiometric')
+var SS_PLUGIN = 'SecureStoragePlugin';   // capacitor-secure-storage-plugin，registerPlugin('SecureStoragePlugin')
+var SS_MASTER_KEY = 'feiyue-mimaben-master';
+function hasFileStorage() {
+  var FS = capPlugin('Filesystem');
+  if (FS && typeof FS.writeFile === 'function' && typeof FS.readFile === 'function' && typeof FS.deleteFile === 'function') return FS;
+  return null;
+}
+function randHex(n) {
+  var b = randomBytes(Math.ceil(n / 2));
+  var s = '';
+  for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
+  return s.slice(0, n);
+}
+async function writeEncFile(path, plaintext) {
+  var FS = hasFileStorage();
+  if (!FS) throw new Error('no filesystem');
+  var enc = await aesGcmEncrypt(DK, plaintext);
+  await FS.writeFile({ path: path, data: b64encodeText(enc), directory: 'DATA', recursive: true });
+  return path;
+}
+async function readEncFile(path) {
+  var FS = hasFileStorage();
+  if (!FS) return null;
+  try {
+    var res = await FS.readFile({ path: path, directory: 'DATA' });
+    if (!res || !res.data) return null;
+    var bytes = b64decode(res.data);
+    if (!bytes) return null;
+    var enc = new TextDecoder().decode(bytes);
+    return await aesGcmDecrypt(DK, enc);
+  } catch (e) { return null; }
+}
+function deleteEncFile(path) {
+  var FS = hasFileStorage();
+  if (!FS || !path) return;
+  FS.deleteFile({ path: path, directory: 'DATA' }).catch(function () { /* 文件可能已被删 */ });
+}
+function deleteFileRefs(fileList) {
+  (fileList || []).forEach(function (f) { if (f && f.path) deleteEncFile(f.path); });
+}
+/* 附件单文件上限：有 Filesystem 时 50MB，浏览器回落时仍是 3MB */
+function attSizeLimit() { return hasFileStorage() ? 50 * 1024 * 1024 : 3 * 1024 * 1024; }
+function attLimitText() { return hasFileStorage() ? '50MB' : '3MB'; }
+/* 把一组照片 dataUrl 存成文件（或回落内联），返回 {enc, files}；旧文件在新文件写好后删除 */
+async function storePhotoDataUrls(kind, ownerId, dataUrls, oldFiles) {
+  var FS = hasFileStorage();
+  var out = { enc: [], files: [] };
+  if (FS) {
+    for (var i = 0; i < dataUrls.length; i++) {
+      var path = 'photos/' + kind + ownerId + '_' + i + '_' + randHex(6) + '.enc';
+      try {
+        await writeEncFile(path, dataUrls[i]);
+        out.files.push({ path: path });
+      } catch (e) {
+        // 单张写失败则回落为内联保存，保证不丢照片
+        out.enc.push(await aesGcmEncrypt(DK, dataUrls[i]));
+      }
+    }
+    deleteFileRefs(oldFiles);
+    return out;
+  }
+  for (var k = 0; k < dataUrls.length; k++) out.enc.push(await aesGcmEncrypt(DK, dataUrls[k]));
+  return out;
+}
+/* 把一组记事附件 {name, mime, dataUrl} 存成文件（或回落内联） */
+async function storeNoteAtts(noteId, atts, oldFiles) {
+  var FS = hasFileStorage();
+  var out = { enc: [], files: [] };
+  if (FS) {
+    for (var i = 0; i < atts.length; i++) {
+      var a = atts[i];
+      var path = 'attachments/n' + noteId + '_' + i + '_' + randHex(6) + '.enc';
+      try {
+        await writeEncFile(path, a.dataUrl);
+        out.files.push({ name: a.name, mime: a.mime, path: path });
+      } catch (e) {
+        out.enc.push({ name: a.name, mime: a.mime, data_enc: await aesGcmEncrypt(DK, a.dataUrl) });
+      }
+    }
+    deleteFileRefs(oldFiles);
+    return out;
+  }
+  for (var k = 0; k < atts.length; k++) out.enc.push({ name: atts[k].name, mime: atts[k].mime, data_enc: await aesGcmEncrypt(DK, atts[k].dataUrl) });
+  return out;
+}
+async function decryptPhotoList(item, cacheKey) {
+  if (photoCache[cacheKey]) return photoCache[cacheKey];
+  var out = [];
+  var list = (item && item.photos_enc) || [];
+  for (var i = 0; i < list.length; i++) {
+    var u = await aesGcmDecrypt(DK, list[i]);
+    if (u !== null) out.push(u);
+  }
+  var files = (item && item.photos_files) || [];
+  for (var j = 0; j < files.length; j++) {
+    var fu = await readEncFile(files[j].path);
+    if (fu !== null) out.push(fu);
+  }
+  photoCache[cacheKey] = out;
+  return out;
+}
+/* 记事附件解密：内联 + 文件引用，统一还原成 [{name, mime, dataUrl}] */
+async function decryptNoteAtts(n) {
+  if (notePhotoCache[n.id]) return notePhotoCache[n.id];
+  var atts = [];
+  var encs = n.attachments_enc || [];
+  for (var j = 0; j < encs.length; j++) {
+    var u = await aesGcmDecrypt(DK, encs[j].data_enc);
+    if (u !== null) atts.push({ name: encs[j].name, mime: encs[j].mime, dataUrl: u });
+  }
+  var files = n.attachments_files || [];
+  for (var k = 0; k < files.length; k++) {
+    var fu = await readEncFile(files[k].path);
+    if (fu !== null) atts.push({ name: files[k].name, mime: files[k].mime, dataUrl: fu });
+  }
+  notePhotoCache[n.id] = atts;
+  return atts;
+}
+/* 1.06：点查看/点下载不再只读内存缓存。缓存是易失的——迁移会清、锁定会清，
+   读不到就按条目现取现解密；实在读不到就弹提示，绝不能静默没反应。 */
+async function getPhotosByKey(key) {
+  var list = photoCache[key] || [];
+  if (list.length) return list;
+  var kind = key.charAt(0), id = +key.slice(1);
+  var item = null;
+  if (kind === 'e') item = store.entries.find(function (x) { return x.id === id; });
+  else if (kind === 'v') item = store.vault.find(function (x) { return x.id === id; });
+  if (!item) return [];
+  return await decryptPhotoList(item, key);
+}
+async function getNoteAttsById(nid) {
+  var atts = notePhotoCache[nid] || [];
+  if (atts.length) return atts;
+  var n = store.notes.find(function (x) { return x.id === nid; });
+  if (!n) return [];
+  return await decryptNoteAtts(n);
+}
+/* 登录后自动迁移：老数据里内联的照片/附件逐个转存成文件，确认能读回后再清内联字段 */
+var migratingFiles = false;
+async function migrateInlineFiles() {
+  if (migratingFiles || !DK) return;
+  if (!hasFileStorage()) return;
+  var hasInline = store.entries.some(function (e) { return (e.photos_enc || []).length; })
+    || store.vault.some(function (v) { return (v.photos_enc || []).length; })
+    || store.notes.some(function (n) { return (n.attachments_enc || []).length; });
+  if (!hasInline) return;
+  migratingFiles = true;
+  toast('正在迁移附件到文件存储…');
+  var moved = 0, failed = 0;
+  try {
+    for (var i = 0; i < store.entries.length; i++) {
+      if (!DK) break;
+      var e = store.entries[i];
+      if (!(e.photos_enc || []).length) continue;
+      try {
+        var urls = await decryptPhotoList(e, 'e' + e.id);
+        if (urls.length !== e.photos_enc.length) { failed++; continue; }
+        var stored = await storePhotoDataUrls('e', e.id, urls, []);
+        var ok = stored.enc.length + stored.files.length === urls.length;
+        for (var k = 0; ok && k < stored.files.length; k++) {
+          if ((await readEncFile(stored.files[k].path)) === null) ok = false;
+        }
+        if (!ok) { failed++; deleteFileRefs(stored.files); continue; }
+        e.photos_enc = stored.enc;
+        e.photos_files = stored.files;
+        moved++;
+      } catch (err) { failed++; }
+    }
+    for (var vi = 0; vi < store.vault.length; vi++) {
+      if (!DK) break;
+      var v = store.vault[vi];
+      if (!(v.photos_enc || []).length) continue;
+      try {
+        var vurls = await decryptPhotoList(v, 'v' + v.id);
+        if (vurls.length !== v.photos_enc.length) { failed++; continue; }
+        var vstored = await storePhotoDataUrls('v', v.id, vurls, []);
+        var vok = vstored.enc.length + vstored.files.length === vurls.length;
+        for (var vk = 0; vok && vk < vstored.files.length; vk++) {
+          if ((await readEncFile(vstored.files[vk].path)) === null) vok = false;
+        }
+        if (!vok) { failed++; deleteFileRefs(vstored.files); continue; }
+        v.photos_enc = vstored.enc;
+        v.photos_files = vstored.files;
+        moved++;
+      } catch (err) { failed++; }
+    }
+    for (var ni = 0; ni < store.notes.length; ni++) {
+      if (!DK) break;
+      var nn = store.notes[ni];
+      if (!(nn.attachments_enc || []).length) continue;
+      try {
+        var natts = await decryptNoteAtts(nn);
+        if (natts.length !== nn.attachments_enc.length) { failed++; continue; }
+        var nstored = await storeNoteAtts(nn.id, natts, []);
+        var nok = nstored.enc.length + nstored.files.length === natts.length;
+        for (var nk = 0; nok && nk < nstored.files.length; nk++) {
+          if ((await readEncFile(nstored.files[nk].path)) === null) nok = false;
+        }
+        if (!nok) { failed++; deleteFileRefs(nstored.files); continue; }
+        nn.attachments_enc = nstored.enc;
+        nn.attachments_files = nstored.files;
+        moved++;
+      } catch (err) { failed++; }
+    }
+    if (moved) {
+      saveStore();
+      renderStorageUsage();
+      renderAll();
+    }
+    if (failed) toast('附件迁移完成，' + failed + ' 处失败，下次登录再试');
+    else if (moved) toast('附件迁移完成');
+  } finally { migratingFiles = false; }
+}
+/* 设置页本地用量显示 */
+function renderStorageUsage() {
+  var el = $('storageUsage');
+  if (!el) return;
+  var raw = '';
+  try { raw = localStorage.getItem(LS_KEY) || ''; } catch (e) { raw = ''; }
+  var bytes = 0;
+  try { bytes = new TextEncoder().encode(raw).length; } catch (e) { bytes = raw.length; }
+  el.textContent = '本地数据约 ' + (bytes / 1048576).toFixed(2) + ' MB（上限约 5MB）';
+}
+function renderLastBackup() {
+  var el = $('lastBackupText');
+  if (!el) return;
+  var lb = store.lastBackupAt;
+  if (!lb) { el.textContent = '上次备份：从未'; return; }
+  var d = new Date(lb);
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  el.textContent = '上次备份：' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function markBackupDone() {
+  store.lastBackupAt = Date.now();
+  saveStore();
+  renderLastBackup();
+}
+function openPhotoViewer(dataUrl, name, mime) {
+  var img = $('photoModalImg'), vid = $('photoModalVideo');
+  $('photoModalName').textContent = name || '';
+  if (mime && mime.indexOf('video/') === 0) {
+    img.style.display = 'none';
+    vid.style.display = 'block';
+    vid.src = dataUrl;
+  } else {
+    vid.style.display = 'none';
+    vid.removeAttribute('src');
+    vid.load();
+    img.style.display = 'block';
+    img.src = dataUrl;
+  }
+  openModal('photoModal');
+}
+document.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-view-photo]') : null;
+  if (!t) return;
+  var key = t.getAttribute('data-view-photo');
+  var idx = +t.getAttribute('data-photo-idx');
+  getPhotosByKey(key).then(function (list) {
+    if (list[idx]) openPhotoViewer(list[idx], '', 'image/jpeg');
+    else toast('照片读取失败');
+  });
+});
+/* ---------- 下载文件（1.05）：有 Filesystem 时写到 Documents/个人电子密码本下载/，否则浏览器下载 ----------
+   1.06：部分机型写公共 Documents 会被系统拒绝，失败后改写缓存目录并用系统分享让用户自己选保存位置。 */
+function dataUrlToB64(dataUrl) {
+  var i = (dataUrl || '').indexOf('base64,');
+  if (i === -1) return null;
+  return dataUrl.slice(i + 7);
+}
+function safeFileName(s) {
+  var t = String(s || '').replace(/[\\/:*?"<>|\r\n]/g, '').trim();
+  return t || '文件';
+}
+async function downloadFile(filename, dataUrl) {
+  var name = safeFileName(filename);
+  var FS = capPlugin('Filesystem');
+  var b64 = dataUrlToB64(dataUrl);
+  if (FS && b64) {
+    try {
+      await FS.writeFile({ path: '个人电子密码本下载/' + name, data: b64, directory: 'DOCUMENTS', recursive: true });
+      toast('已下载到 文档/个人电子密码本下载/' + name);
+      return;
+    } catch (e) { /* 写 Documents 失败，走下面的分享兜底 */ }
+    try {
+      var Share = capPlugin('Share');
+      await FS.writeFile({ path: 'download/' + name, data: b64, directory: 'CACHE', recursive: true });
+      if (Share) {
+        var uri = await FS.getUri({ path: 'download/' + name, directory: 'CACHE' });
+        await Share.share({ title: name, url: uri.uri, dialogTitle: '保存 ' + name });
+        toast('已打开系统分享，请选择保存位置');
+        return;
+      }
+    } catch (e2) { /* 继续走浏览器下载 */ }
+  }
+  try {
+    var resp = await fetch(dataUrl);
+    var blob = await resp.blob();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  } catch (e) { toast('下载失败'); }
+}
+document.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-dl-photo],[data-dl-note]') : null;
+  if (!t) return;
+  e.stopPropagation();
+  var name = t.getAttribute('data-dl-name') || '文件';
+  if (t.hasAttribute('data-dl-photo')) {
+    var key = t.getAttribute('data-dl-photo');
+    var idx = +t.getAttribute('data-photo-idx');
+    getPhotosByKey(key).then(function (list) {
+      if (list[idx]) downloadFile(name, list[idx]);
+      else toast('照片读取失败');
+    });
+  } else {
+    var nid = +t.getAttribute('data-dl-note');
+    var aidx = +t.getAttribute('data-att-idx');
+    getNoteAttsById(nid).then(function (atts) {
+      var a = atts[aidx];
+      if (a) downloadFile(name, a.dataUrl);
+      else toast('文件读取失败');
+    });
+  }
+});
+
+/* ---------- 详情页（全屏打开，像原子笔记） ---------- */
+var detailCtx = null;   // {kind:'entry'|'vault'|'note', id}
+function showDetail() { $('detailView').style.display = ''; }
+function hideDetail() { $('detailView').style.display = 'none'; detailCtx = null; stopTotpTimer(); }
+
+/* ---------- 安卓后退键：灯箱 → 详情页 → 弹窗 → 按两下退出 ---------- */
+var lastBackPressAt = 0;
+var totpTimer = null;
+var totpSecret = '';
+async function startTotpTimer(totpEnc) {
+  stopTotpTimer();
+  if (!totpEnc || !DK) return;
+  totpSecret = await aesGcmDecrypt(DK, totpEnc) || '';
+  if (!totpSecret) return;
+  var update = async function () {
+    var codeEl = $('detailTotpCode');
+    if (!codeEl) { stopTotpTimer(); return; }
+    var code = await totpCode(totpSecret);
+    if (code) codeEl.textContent = code.slice(0, 3) + ' ' + code.slice(3);
+    var leftEl = $('detailTotpLeft');
+    if (leftEl) leftEl.textContent = '（' + totpSecondsLeft() + ' 秒后更换）';
+  };
+  await update();
+  totpTimer = setInterval(update, 1000);
+}
+function stopTotpTimer() {
+  if (totpTimer) { clearInterval(totpTimer); totpTimer = null; }
+  totpSecret = '';
+}
+function pausePhotoVideo() {
+  var vid = $('photoModalVideo');
+  if (!vid) return;
+  try { vid.pause(); } catch (e) { /* 忽略 */ }
+  vid.removeAttribute('src');
+  try { vid.load(); } catch (e) { /* 忽略 */ }
+}
+function closePhotoViewer() {
+  pausePhotoVideo();
+  closeModal('photoModal');
+}
+function handleBackPress(canGoBack) {
+  if ($('photoModal').classList.contains('open')) { closePhotoViewer(); return; }
+  if ($('detailView').style.display !== 'none') { hideDetail(); return; }
+  var opens = document.querySelectorAll('.overlay.open');
+  if (opens.length) { opens[opens.length - 1].classList.remove('open'); return; }
+  if (canGoBack) { window.history.back(); return; }
+  var now = Date.now();
+  if (now - lastBackPressAt < 2000) {
+    var App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (App && App.exitApp) App.exitApp();
+    return;
+  }
+  lastBackPressAt = now;
+  toast('再按一次退出应用');
+}
+$('detailBack').addEventListener('click', hideDetail);
+function detailRow(label, innerHtml) {
+  return '<div class="detail-sec"><div class="detail-label">' + esc(label) + '</div><div class="detail-value">' + innerHtml + '</div></div>';
+}
+function detailFootHtml() {
+  return '<button type="button" class="btn" data-detail-edit>编辑</button>'
+    + '<button type="button" class="btn btn-danger" data-detail-del>删除</button>'
+    + '<button type="button" class="btn btn-primary" data-detail-back>返回</button>';
+}
+function bindDetailFoot(onEdit, onDel) {
+  var foot = $('detailFoot');
+  foot.innerHTML = detailFootHtml();
+  foot.querySelector('[data-detail-back]').addEventListener('click', hideDetail);
+  foot.querySelector('[data-detail-edit]').addEventListener('click', function () {
+    hideDetail();
+    onEdit();
+  });
+  foot.querySelector('[data-detail-del]').addEventListener('click', function () { onDel(); });
+}
+function bindDetailPhotos() {
+  $('detailBody').querySelectorAll('[data-detail-photo]').forEach(function (im) {
+    im.addEventListener('click', function () {
+      var key = im.getAttribute('data-detail-photo');
+      var idx = +im.getAttribute('data-photo-idx');
+      getPhotosByKey(key).then(function (list) {
+        if (list[idx]) openPhotoViewer(list[idx], '', 'image/jpeg');
+        else toast('照片读取失败');
+      });
+    });
+  });
+}
+function deleteEntryById(id) {
+  var e = store.entries.find(function (x) { return x.id === id; });
+  if (!e) return;
+  askConfirm('确定删除「' + e.site + '」吗？它的密码历史也会一起删除，删除后无法恢复。', function () {
+    hideDetail();
+    deleteFileRefs(e.photos_files);
+    store.entries = store.entries.filter(function (x) { return x.id !== id; });
+    store.history = store.history.filter(function (h) { return h.entry_id !== id; });
+    delete shownPwds[id];
+    delete photoCache['e' + id];
+    saveStore();
+    renderAll();
+    toast('已删除');
+  });
+}
+async function openEntryDetail(id) {
+  var e = store.entries.find(function (x) { return x.id === id; });
+  if (!e) return;
+  var pw = await aesGcmDecrypt(DK, e.password_enc) || '';
+  var shown = shownPwds[id];
+  var histCount = store.history.filter(function (h) { return h.entry_id === id; }).length;
+  var photos = await decryptPhotoList(e, 'e' + id);
+  detailCtx = { kind: 'entry', id: id };
+  $('detailHeadTitle').textContent = '账号详情';
+  var ph = photos.map(function (u, idx) {
+    return '<span class="thumb-dl-wrap"><img class="thumb" style="width:72px;height:72px" src="' + u + '" data-detail-photo="e' + id + '" data-photo-idx="' + idx + '" alt="照片"><button type="button" class="thumb-dl" data-dl-photo="e' + id + '" data-photo-idx="' + idx + '" data-dl-name="' + esc(safeFileName(e.site) + '_' + (idx + 1) + '.jpg') + '" title="下载">⬇</button></span>';
+  }).join('');
+  $('detailBody').innerHTML =
+    '<div class="detail-title">' + esc(e.site) + '</div>'
+    + '<div class="detail-meta">' + esc(dateOnly(e.updated_at)) + ' · 已修改 ' + histCount + ' 次<span class="tag cat">' + esc(e.category || '未分类') + '</span></div>'
+    + detailRow('账号', esc(e.user || '—'))
+    + (e.url ? '<div class="detail-sec"><div class="detail-label">网址</div><div class="detail-value"><span>' + esc(e.url) + '</span> <button type="button" class="eye-inline" data-detail-copy-url="' + esc(e.url) + '">⧉ 复制</button></div></div>' : '')
+    + '<div class="detail-sec"><div class="detail-label">密码</div><div class="detail-value mono"><span data-detail-pw="' + id + '">' + esc(shown || maskSecret(pw)) + '</span> '
+    + '<button type="button" class="eye-inline" data-detail-eye-entry="' + id + '">' + (shown ? '🙈' : '👁') + '</button>'
+    + ' <button type="button" class="eye-inline" data-detail-copy-entry="' + id + '">⧉ 复制</button></div></div>'
+    + (e.totp_enc ? '<div class="detail-sec"><div class="detail-label">一次性验证码</div><div class="detail-value mono"><span id="detailTotpCode">……</span> <span class="muted" id="detailTotpLeft"></span> <button type="button" class="eye-inline" id="detailTotpCopy">⧉ 复制</button></div></div>' : '')
+    + (e.hint ? detailRow('密码提示', esc(e.hint)) : '')
+    + (e.note ? '<div class="detail-sec"><div class="detail-label">备注</div><div class="detail-value pre">' + esc(e.note) + '</div></div>' : '')
+    + (ph ? '<div class="detail-sec"><div class="detail-label">照片</div><div class="row-photos">' + ph + '</div></div>' : '')
+    + detailRow('创建时间', esc(e.created_at || '—'))
+    + detailRow('更新时间', esc(e.updated_at || '—'));
+  bindDetailPhotos();
+  startTotpTimer(e.totp_enc);
+  var totpCopyBtn = $('detailTotpCopy');
+  if (totpCopyBtn) totpCopyBtn.addEventListener('click', async function () {
+    var code = await totpCode(totpSecret);
+    if (code) copyText(code, '验证码已复制');
+  });
+  $('detailBody').querySelectorAll('[data-detail-copy-url]').forEach(function (b) {
+    b.addEventListener('click', function () { copyText(b.getAttribute('data-detail-copy-url')); });
+  });
+  $('detailBody').querySelectorAll('[data-detail-eye-entry]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var eid = +b.getAttribute('data-detail-eye-entry');
+      if (shownPwds[eid]) { delete shownPwds[eid]; } else {
+        var en = store.entries.find(function (x) { return x.id === eid; });
+        var p = en ? await aesGcmDecrypt(DK, en.password_enc) : null;
+        if (p === null) { toast('解密失败'); return; }
+        shownPwds[eid] = p;
+      }
+      renderEntries();
+      openEntryDetail(eid);
+    });
+  });
+  $('detailBody').querySelectorAll('[data-detail-copy-entry]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var eid = +b.getAttribute('data-detail-copy-entry');
+      if (shownPwds[eid]) { copyText(shownPwds[eid]); return; }
+      var en = store.entries.find(function (x) { return x.id === eid; });
+      var p = en ? await aesGcmDecrypt(DK, en.password_enc) : null;
+      if (p === null) { toast('解密失败'); return; }
+      copyText(p);
+    });
+  });
+  bindDetailFoot(function () {
+    var en = store.entries.find(function (x) { return x.id === id; });
+    if (!en) return;
+    fillEntryForm(en);
+    openModal('entryModal');
+  }, function () { deleteEntryById(id); });
+  showDetail();
+}
+function deleteVaultById(id) {
+  var v = store.vault.find(function (x) { return x.id === id; });
+  if (!v) return;
+  askConfirm('确定删除「' + v.title + '」吗？删除后无法恢复。', function () {
+    hideDetail();
+    deleteFileRefs(v.photos_files);
+    store.vault = store.vault.filter(function (x) { return x.id !== id; });
+    delete shownNums[id];
+    delete shownVaultPwds[id];
+    delete photoCache['v' + id];
+    saveStore();
+    renderAll();
+    toast('已删除');
+  });
+}
+async function openVaultDetail(id) {
+  var v = store.vault.find(function (x) { return x.id === id; });
+  if (!v) return;
+  var d = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+  var shownNum = shownNums[id];
+  var shownPw = shownVaultPwds[id];
+  var photos = await decryptPhotoList(v, 'v' + id);
+  detailCtx = { kind: 'vault', id: id };
+  $('detailHeadTitle').textContent = '私密信息详情';
+  var ph = photos.map(function (u, idx) {
+    return '<span class="thumb-dl-wrap"><img class="thumb" style="width:72px;height:72px" src="' + u + '" data-detail-photo="v' + id + '" data-photo-idx="' + idx + '" alt="照片"><button type="button" class="thumb-dl" data-dl-photo="v' + id + '" data-photo-idx="' + idx + '" data-dl-name="' + esc(safeFileName(v.title) + '_' + (idx + 1) + '.jpg') + '" title="下载">⬇</button></span>';
+  }).join('');
+  var html = '<div class="detail-title">' + esc(v.title) + '</div>'
+    + '<div class="detail-meta">' + esc(dateOnly(v.updated_at)) + '<span class="tag cat">' + esc(v.category || '未分类') + '</span></div>'
+    + '<div class="detail-sec"><div class="detail-label">号码</div><div class="detail-value mono"><span>' + esc(shownNum || maskNumber(d.num || '')) + '</span> '
+    + '<button type="button" class="eye-inline" data-detail-eye-vault="' + id + '">' + (shownNum ? '🙈' : '👁') + '</button>'
+    + ' <button type="button" class="eye-inline" data-detail-copy-vault="' + id + '">⧉ 复制</button></div></div>';
+  if (d.password) {
+    html += '<div class="detail-sec"><div class="detail-label">密码</div><div class="detail-value mono"><span>' + esc(shownPw || maskSecret(d.password)) + '</span> '
+      + '<button type="button" class="eye-inline" data-detail-eye-vault-pw="' + id + '">' + (shownPw ? '🙈' : '👁') + '</button>'
+      + ' <button type="button" class="eye-inline" data-detail-copy-vault-pw="' + id + '">⧉ 复制</button></div></div>';
+  }
+  html += (d.note ? '<div class="detail-sec"><div class="detail-label">备注</div><div class="detail-value pre">' + esc(d.note) + '</div></div>' : '')
+    + (ph ? '<div class="detail-sec"><div class="detail-label">照片</div><div class="row-photos">' + ph + '</div></div>' : '')
+    + detailRow('创建时间', esc(v.created_at || '—'))
+    + detailRow('更新时间', esc(v.updated_at || '—'));
+  $('detailBody').innerHTML = html;
+  bindDetailPhotos();
+  $('detailBody').querySelectorAll('[data-detail-eye-vault]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var vid = +b.getAttribute('data-detail-eye-vault');
+      if (shownNums[vid]) { delete shownNums[vid]; } else {
+        var vv = store.vault.find(function (x) { return x.id === vid; });
+        var dd = parseVaultData(vv ? await aesGcmDecrypt(DK, vv.note_enc) : null);
+        shownNums[vid] = dd.num || '';
+      }
+      renderVault();
+      openVaultDetail(vid);
+    });
+  });
+  $('detailBody').querySelectorAll('[data-detail-copy-vault]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var vid = +b.getAttribute('data-detail-copy-vault');
+      if (shownNums[vid]) { copyText(shownNums[vid]); return; }
+      var vv = store.vault.find(function (x) { return x.id === vid; });
+      var dd = parseVaultData(vv ? await aesGcmDecrypt(DK, vv.note_enc) : null);
+      copyText(dd.num || '');
+    });
+  });
+  $('detailBody').querySelectorAll('[data-detail-eye-vault-pw]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var vid = +b.getAttribute('data-detail-eye-vault-pw');
+      if (shownVaultPwds[vid]) { delete shownVaultPwds[vid]; } else {
+        var vv = store.vault.find(function (x) { return x.id === vid; });
+        if (!vv) return;
+        // 密码是同步可读的解密结果已在 openVaultDetail 里算好，这里直接复用
+        shownVaultPwds[vid] = d.password;
+      }
+      renderVault();
+      openVaultDetail(vid);
+    });
+  });
+  $('detailBody').querySelectorAll('[data-detail-copy-vault-pw]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var vid = +b.getAttribute('data-detail-copy-vault-pw');
+      if (shownVaultPwds[vid]) { copyText(shownVaultPwds[vid]); return; }
+      copyText(d.password);
+    });
+  });
+  bindDetailFoot(function () {
+    var vv = store.vault.find(function (x) { return x.id === id; });
+    if (!vv) return;
+    (async function () {
+      var plain = await aesGcmDecrypt(DK, vv.note_enc);
+      if (plain === null) { toast('解密失败'); return; }
+      var dd = parseVaultData(plain);
+      fillVaultForm({ id: id, title: vv.title, category: vv.category, num: dd.num || '', note: dd.note || '', photos_enc: vv.photos_enc, photos_files: vv.photos_files });
+      openModal('vaultModal');
+    })();
+  }, function () { deleteVaultById(id); });
+  showDetail();
+}
+function deleteNoteById(id) {
+  var n = store.notes.find(function (x) { return x.id === id; });
+  if (!n) return;
+  askConfirm('确定删除记事「' + (n.title || '无标题') + '」吗？删除后无法恢复。', function () {
+    hideDetail();
+    deleteFileRefs(n.attachments_files);
+    store.notes = store.notes.filter(function (x) { return x.id !== id; });
+    delete notePhotoCache[id];
+    saveStore();
+    renderAll();
+    toast('已删除');
+  });
+}
+async function openNoteDetail(id) {
+  var n = store.notes.find(function (x) { return x.id === id; });
+  if (!n) return;
+  var content = await aesGcmDecrypt(DK, n.content_enc) || '';
+  var atts = await decryptNoteAtts(n);
+  detailCtx = { kind: 'note', id: id };
+  $('detailHeadTitle').textContent = '记事详情';
+  var thumbs = '';
+  var audios = '';
+  var files = '';
+  atts.forEach(function (a, idx) {
+    if (a.mime.indexOf('image/') === 0) {
+      thumbs += '<span class="thumb-dl-wrap"><img class="thumb" style="width:72px;height:72px" src="' + a.dataUrl + '" data-note-detail-img="' + id + ':' + idx + '" alt="照片"><button type="button" class="thumb-dl" data-dl-note="' + id + '" data-att-idx="' + idx + '" data-dl-name="' + esc(a.name) + '" title="下载">⬇</button></span>';
+    } else if (a.mime.indexOf('audio/') === 0) {
+      audios += '<div style="display:flex;gap:8px;align-items:center"><audio controls src="' + a.dataUrl + '" style="flex:1;min-width:0;margin-top:8px" preload="metadata"></audio><button type="button" class="btn btn-sm" style="margin-top:8px" data-dl-note="' + id + '" data-att-idx="' + idx + '" data-dl-name="' + esc(a.name) + '">⬇ 下载</button></div>';
+    } else {
+      files += '<button type="button" class="chip" data-note-detail-file="' + id + ':' + idx + '">' + (a.mime.indexOf('video/') === 0 ? '🎬 ' : '📎 ') + esc(a.name) + '</button><button type="button" class="btn btn-sm" data-dl-note="' + id + '" data-att-idx="' + idx + '" data-dl-name="' + esc(a.name) + '" title="下载">⬇</button>';
+    }
+  });
+  $('detailBody').innerHTML =
+    '<div class="detail-title">' + esc(n.title || '无标题') + '</div>'
+    + '<div class="detail-meta">' + esc(dateOnly(n.updated_at)) + ' | ' + content.length + '字<span class="note-kind' + (noteKindOf(n) === '语音' ? ' voice' : '') + '">' + esc(noteKindOf(n)) + '</span></div>'
+    + (content ? '<div class="detail-value pre" style="font-size:15px;line-height:1.8">' + esc(content) + '</div>' : '<div class="muted">（无正文）</div>')
+    + (audios ? '<div class="detail-sec" style="margin-top:18px"><div class="detail-label">语音</div>' + audios + '</div>' : '')
+    + (thumbs ? '<div class="detail-sec" style="margin-top:18px"><div class="detail-label">照片</div><div class="row-photos">' + thumbs + '</div></div>' : '')
+    + (files ? '<div class="detail-sec" style="margin-top:18px"><div class="detail-label">附件</div><div class="row-photos">' + files + '</div></div>' : '')
+    + '<div style="margin-top:18px">' + detailRow('创建时间', esc(n.created_at || '—')) + detailRow('更新时间', esc(n.updated_at || '—')) + '</div>';
+  $('detailBody').querySelectorAll('[data-note-detail-img]').forEach(function (im) {
+    im.addEventListener('click', function () {
+      var parts = im.getAttribute('data-note-detail-img').split(':');
+      var nid = +parts[0], aidx = +parts[1];
+      getNoteAttsById(nid).then(function (list) {
+        var a = list[aidx];
+        if (a) openPhotoViewer(a.dataUrl, a.name, a.mime);
+        else toast('照片读取失败');
+      });
+    });
+  });
+  $('detailBody').querySelectorAll('[data-note-detail-file]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var parts = b.getAttribute('data-note-detail-file').split(':');
+      var nid = +parts[0], aidx = +parts[1];
+      getNoteAttsById(nid).then(function (list) {
+        var a = list[aidx];
+        if (!a) { toast('文件读取失败'); return; }
+        if (a.mime.indexOf('video/') === 0) { openPhotoViewer(a.dataUrl, a.name, a.mime); return; }
+        downloadFile(a.name, a.dataUrl);
+      });
+    });
+  });
+  bindDetailFoot(function () {
+    var nn = store.notes.find(function (x) { return x.id === id; });
+    if (!nn) return;
+    fillNoteForm(nn);
+    openModal('noteModal');
+  }, function () { deleteNoteById(id); });
+  /* 记事复制（1.05）：复制选中 / 全部复制 */
+  var foot = $('detailFoot');
+  var selBtn = document.createElement('button');
+  selBtn.type = 'button'; selBtn.className = 'btn'; selBtn.textContent = '复制选中';
+  selBtn.addEventListener('click', function () {
+    var sel = '';
+    try { sel = window.getSelection ? window.getSelection().toString() : ''; } catch (e) { sel = ''; }
+    if (!sel.trim()) { toast('请先选中要复制的文字'); return; }
+    copyText(sel);
+  });
+  var allBtn = document.createElement('button');
+  allBtn.type = 'button'; allBtn.className = 'btn'; allBtn.textContent = '全部复制';
+  allBtn.addEventListener('click', function () { copyText(content); });
+  foot.appendChild(selBtn);
+  foot.appendChild(allBtn);
+  showDetail();
+}
+
+/* ---------- 账号列表 ---------- */
+
+/* ---------- 账号列表 ---------- */
+var shownPwds = {};   // entryId -> 明文（仅内存）
+var entryFilter = { q: '', cat: '全部' };
+
+function buildCatFilter() {
+  var cats = entryCats().slice();
+  if (store.entries.some(function (e) { return e.category === '未分类'; }) && cats.indexOf('未分类') === -1) cats.push('未分类');
+  var sel = $('catFilter');
+  sel.innerHTML = '<option value="全部">全部分类</option>' + cats.map(function (c) {
+    return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+  }).join('');
+  if (cats.indexOf(entryFilter.cat) === -1 && entryFilter.cat !== '全部') entryFilter.cat = '全部';
+  sel.value = entryFilter.cat;
+  var chips = $('catChips');
+  chips.innerHTML = ['全部'].concat(cats).map(function (c) {
+    return '<button type="button" class="chip' + (entryFilter.cat === c ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+  }).join('');
+  chips.querySelectorAll('[data-cat]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      entryFilter.cat = b.getAttribute('data-cat');
+      sel.value = entryFilter.cat;
+      buildCatFilter();
+      renderEntries();
+    });
+  });
+}
+$('catFilter').addEventListener('change', function () {
+  entryFilter.cat = $('catFilter').value;
+  buildCatFilter();
+  renderEntries();
+});
+$('searchInput').addEventListener('input', function () {
+  entryFilter.q = $('searchInput').value.trim().toLowerCase();
+  renderEntries();
+});
+var sortSelEl = $('sortSel');
+if (sortSelEl) sortSelEl.addEventListener('change', function () { renderEntries(); });
+var vaultFilter = { q: '' };
+var vaultSearchEl = $('vaultSearchInput');
+if (vaultSearchEl) vaultSearchEl.addEventListener('input', function () {
+  vaultFilter.q = vaultSearchEl.value.trim().toLowerCase();
+  renderVault();
+});
+
+function filteredEntries() {
+  var q = entryFilter.q;
+  var sortMode = ($('sortSel') && $('sortSel').value) || 'new';
+  var sorted = store.entries.slice().sort(function (a, b) {
+    if (sortMode === 'old') return a.id - b.id;
+    if (sortMode === 'name') return String(a.site || '').localeCompare(String(b.site || ''), 'zh');
+    return b.id - a.id;
+  });
+  return sorted.filter(function (e) {
+    if (entryFilter.cat !== '全部' && e.category !== entryFilter.cat) return false;
+    if (!q) return true;
+    return (e.site + ' ' + e.user + ' ' + (e.note || '') + ' ' + (e.url || '')).toLowerCase().indexOf(q) !== -1;
+  });
+}
+
+async function renderEntries() {
+  var list = filteredEntries();
+  $('statSoon').textContent = list.length;
+  var box = $('entryList');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty"><div class="big">🔐</div>还没有账号条目<br><span style="font-size:12px">点右上角「新增账号」添加第一条</span></div>';
+    return;
+  }
+  var masks = {};
+  var photos = {};
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i];
+    masks[e.id] = maskSecret(await aesGcmDecrypt(DK, e.password_enc) || '');
+    photos[e.id] = await decryptPhotoList(e, 'e' + e.id);
+  }
+  box.innerHTML = list.map(function (e) {
+    var shown = shownPwds[e.id];
+    var histCount = store.history.filter(function (h) { return h.entry_id === e.id; }).length;
+    var ph = (photos[e.id] || []).map(function (u, idx) {
+      return '<span class="thumb-dl-wrap"><img class="thumb" src="' + u + '" data-view-photo="e' + e.id + '" data-photo-idx="' + idx + '" alt="照片"><button type="button" class="thumb-dl" data-dl-photo="e' + e.id + '" data-photo-idx="' + idx + '" data-dl-name="' + esc(safeFileName(e.site) + '_' + (idx + 1) + '.jpg') + '" title="下载">⬇</button></span>';
+    }).join('');
+    return '<div class="row" data-open-entry="' + e.id + '">'
+      + '<div class="avatar" style="background:' + avatarColor(e.site) + '">' + esc((e.site || '?').slice(0, 1)) + '</div>'
+      + '<div class="row-main"><div class="row-title"><span class="site">' + esc(e.site) + '</span>'
+      + '<span class="tag cat">' + esc(e.category || '未分类') + '</span>'
+      + (e.url ? '<span class="url">' + esc(e.url) + '</span>' : '') + '</div>'
+      + '<div class="row-sub">' + esc(e.user || '') + (e.hint ? ' · 提示：' + esc(e.hint) : '') + '</div>'
+      + (e.note ? '<div class="row-sub hintline">' + esc(e.note) + '</div>' : '')
+      + (ph ? '<div class="row-photos">' + ph + '</div>' : '')
+      + (histCount ? '<div class="hist-line">已修改 ' + histCount + ' 次</div>' : '')
+      + '</div>'
+      + '<div class="hint-cell"><div class="hint-val pw-cell" data-pw-cell="' + e.id + '">' + esc(shown || masks[e.id]) + '</div>'
+      + '<div class="hint-meta">' + dateOnly(e.updated_at) + '</div></div>'
+      + '<div class="row-actions">'
+      + '<button type="button" class="icon-btn" data-eye-entry="' + e.id + '" title="查看密码">' + (shown ? '🙈' : '👁') + '</button>'
+      + '<button type="button" class="icon-btn" data-copy-entry="' + e.id + '" title="复制密码">⧉</button>'
+      + '<button type="button" class="icon-btn" data-history-entry="' + e.id + '" title="密码历史">🕘</button>'
+      + '<button type="button" class="icon-btn" data-edit-entry="' + e.id + '" title="编辑">✎</button>'
+      + '<button type="button" class="icon-btn" data-del-entry="' + e.id + '" title="删除">🗑</button>'
+      + '</div></div>';
+  }).join('');
+  bindEntryRowButtons();
+}
+
+function bindEntryRowButtons() {
+  document.querySelectorAll('[data-open-entry]').forEach(function (row) {
+    row.addEventListener('click', function (ev) {
+      if (ev.target.closest('button, a, [data-view-photo]')) return;
+      openEntryDetail(+row.getAttribute('data-open-entry'));
+    });
+  });
+  document.querySelectorAll('[data-eye-entry]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var id = +btn.getAttribute('data-eye-entry');
+      var cell = document.querySelector('[data-pw-cell="' + id + '"]');
+      if (!cell) return;
+      if (shownPwds[id]) {
+        delete shownPwds[id];
+        renderEntries();
+        return;
+      }
+      var e = store.entries.find(function (x) { return x.id === id; });
+      if (!e) return;
+      var pw = await aesGcmDecrypt(DK, e.password_enc);
+      if (pw === null) { toast('解密失败'); return; }
+      shownPwds[id] = pw;
+      renderEntries();
+    });
+  });
+  document.querySelectorAll('[data-copy-entry]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var id = +btn.getAttribute('data-copy-entry');
+      if (shownPwds[id]) { copyText(shownPwds[id]); return; }
+      var e = store.entries.find(function (x) { return x.id === id; });
+      if (!e) return;
+      var pw = await aesGcmDecrypt(DK, e.password_enc);
+      if (pw === null) { toast('解密失败'); return; }
+      copyText(pw);
+    });
+  });
+  document.querySelectorAll('[data-edit-entry]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = +btn.getAttribute('data-edit-entry');
+      var e = store.entries.find(function (x) { return x.id === id; });
+      if (!e) return;
+      fillEntryForm(e);
+      openModal('entryModal');
+    });
+  });
+  document.querySelectorAll('[data-del-entry]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = +btn.getAttribute('data-del-entry');
+      var e = store.entries.find(function (x) { return x.id === id; });
+      if (!e) return;
+      askConfirm('确定删除「' + e.site + '」吗？它的密码历史也会一起删除，删除后无法恢复。', function () {
+        deleteFileRefs(e.photos_files);
+        store.entries = store.entries.filter(function (x) { return x.id !== id; });
+        store.history = store.history.filter(function (h) { return h.entry_id !== id; });
+        delete shownPwds[id];
+        delete photoCache['e' + id];
+        saveStore();
+        renderAll();
+        toast('已删除');
+      });
+    });
+  });
+  document.querySelectorAll('[data-history-entry]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openHistory(+btn.getAttribute('data-history-entry')); });
+  });
+}
+
+/* ---------- 账号新增 / 编辑 ---------- */
+var entryPhotoList = [];   // 当前编辑的账号照片（dataUrl 数组，仅内存）
+function renderEntryPhotoThumbs() {
+  var box = $('entryPhotoThumbs');
+  box.innerHTML = entryPhotoList.map(function (u, idx) {
+    return '<span class="thumb-wrap"><img class="thumb" src="' + u + '" data-entry-thumb="' + idx + '" alt="照片"><button type="button" class="thumb-del" data-entry-thumb-del="' + idx + '">✕</button></span>';
+  }).join('');
+  box.querySelectorAll('[data-entry-thumb]').forEach(function (im) {
+    im.addEventListener('click', function () { openPhotoViewer(entryPhotoList[+im.getAttribute('data-entry-thumb')], '', 'image/jpeg'); });
+  });
+  box.querySelectorAll('[data-entry-thumb-del]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      entryPhotoList.splice(+b.getAttribute('data-entry-thumb-del'), 1);
+      renderEntryPhotoThumbs();
+    });
+  });
+}
+async function addEntryPhotos(files) {
+  for (var i = 0; i < files.length; i++) {
+    if (entryPhotoList.length >= 6) { toast('一个账号最多 6 张照片'); break; }
+    try {
+      var u = await compressImage(files[i]);
+      if (u.length > 800 * 1024 * 1.37) { toast('照片压缩后仍太大，已跳过'); continue; }
+      entryPhotoList.push(u);
+    } catch (e) { toast('照片读取失败'); }
+  }
+  renderEntryPhotoThumbs();
+}
+$('entryPhotoBtn').addEventListener('click', async function () {
+  if (capPlugin('Camera')) {
+    var u = await pickPhotoDataUrl();
+    if (u) addPhotoDataUrl(entryPhotoList, renderEntryPhotoThumbs, u, '一个账号最多 6 张照片');
+    return;
+  }
+  $('entryPhotoInput').click();
+});
+$('entryPhotoInput').addEventListener('change', function () {
+  var files = $('entryPhotoInput').files;
+  $('entryPhotoInput').value = '';
+  addEntryPhotos(files);
+});
+async function fillEntryForm(d) {
+  $('entryId').value = d.id || '';
+  $('entrySite').value = d.site || '';
+  $('entryUrl').value = d.url || '';
+  $('entryUser').value = d.user || '';
+  $('entryPassword').value = '';
+  $('entryTotp').value = '';
+  if (d.id && d.totp_enc) {
+    var ts = await aesGcmDecrypt(DK, d.totp_enc);
+    if (ts !== null && +$('entryId').value === d.id) $('entryTotp').value = ts;
+  }
+  $('entryHint').value = d.hint || '';
+  fillCatSelect($('entryCategory'), entryCats(), d.category || entryCats()[0]);
+  $('entryNote').value = d.note || '';
+  $('entryModalTitle').textContent = d.id ? '编辑账号' : '新增账号';
+  $('entryPassword').placeholder = d.id ? '留空表示不修改密码' : '请输入密码';
+  entryPhotoList = [];
+  renderEntryPhotoThumbs();
+  if (d.id) {
+    var list = await decryptPhotoList(d, 'e' + d.id);
+    if (+$('entryId').value === d.id) { entryPhotoList = list.slice(); renderEntryPhotoThumbs(); }
+  }
+}
+$('entryPwEye').addEventListener('click', function () {
+  var i = $('entryPassword');
+  i.type = i.type === 'password' ? 'text' : 'password';
+});
+$('genEntryPwBtn').addEventListener('click', function () {
+  var pw = genPassword(16);
+  var i = $('entryPassword');
+  i.value = pw; i.type = 'text';
+  updatePwStrength($('entryPwStrength'), pw);
+  toast('已生成强密码，请保存');
+});
+$('entryPassword').addEventListener('input', function () {
+  updatePwStrength($('entryPwStrength'), $('entryPassword').value);
+});
+$('addEntryBtn').addEventListener('click', function () {
+  fillEntryForm({}); openModal('entryModal');
+});
+/* 一键复制全部账号（1.05）：服从分类筛选和搜索框，每行“网站 用户名 密码 网址” */
+$('copyAllBtn').addEventListener('click', function () {
+  var list = filteredEntries();
+  if (!list.length) { toast('没有可复制的账号'); return; }
+  askConfirm('将复制 ' + list.length + ' 条账号的全部明文密码到剪贴板，30 秒后自动清除。确定继续吗？', async function () {
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var pw = await aesGcmDecrypt(DK, e.password_enc) || '';
+      lines.push(e.site + ' ' + (e.user || '') + ' ' + pw + (e.url ? ' ' + e.url : ''));
+    }
+    copyText(lines.join('\n'), '已复制 ' + list.length + ' 条账号');
+  });
+});
+$('saveEntryBtn').addEventListener('click', async function () {
+  var id = $('entryId').value ? +$('entryId').value : 0;
+  var site = $('entrySite').value.trim();
+  var url = $('entryUrl').value.trim();
+  var user = $('entryUser').value.trim();
+  var pw = $('entryPassword').value;
+  var totp = $('entryTotp').value.trim();
+  var hint = $('entryHint').value.trim();
+  var category = entryCats().indexOf($('entryCategory').value) !== -1 ? $('entryCategory').value : '未分类';
+  var note = $('entryNote').value.trim();
+  if (!site) { toast('请填写网站 / 应用'); return; }
+  if (!id && !pw) { toast('请填写密码'); return; }
+  var btn = $('saveEntryBtn');
+  btn.disabled = true;
+  try {
+    var targetId = id || store.seq.entry;
+    var oldFiles = id ? (function () { var eo = store.entries.find(function (x) { return x.id === id; }); return eo ? eo.photos_files : []; })() : [];
+    var stored = await storePhotoDataUrls('e', targetId, entryPhotoList, oldFiles);
+    if (!id) {
+      var enc = await aesGcmEncrypt(DK, pw);
+      var totpEnc = totp ? await aesGcmEncrypt(DK, totp) : '';
+      store.entries.push({
+        id: store.seq.entry++, site: site, url: url, user: user, password_enc: enc, totp_enc: totpEnc,
+        hint: hint, category: category, note: note, photos_enc: stored.enc, photos_files: stored.files, created_at: nowStr(), updated_at: nowStr()
+      });
+      saveStore();
+      closeModal('entryModal');
+      renderAll();
+      toast('已保存');
+    } else {
+      var e = store.entries.find(function (x) { return x.id === id; });
+      if (!e) return;
+      if (pw) {
+        var oldPw = await aesGcmDecrypt(DK, e.password_enc);
+        if (oldPw !== null && oldPw !== pw) {
+          store.history.push({
+            id: store.seq.hist++, entry_id: id,
+            old_password_enc: e.password_enc, old_hint: e.hint || '', changed_at: nowStr()
+          });
+          var hs = store.history.filter(function (h) { return h.entry_id === id; }).sort(function (a, b) { return b.id - a.id; });
+          hs.slice(10).forEach(function (h) {
+            store.history = store.history.filter(function (x) { return x.id !== h.id; });
+          });
+          e.password_enc = await aesGcmEncrypt(DK, pw);
+        }
+      }
+      e.site = site; e.url = url; e.user = user; e.hint = hint; e.category = category; e.note = note;
+      e.totp_enc = totp ? await aesGcmEncrypt(DK, totp) : '';
+      e.photos_enc = stored.enc;
+      e.photos_files = stored.files;
+      e.updated_at = nowStr();
+      delete shownPwds[id];
+      delete photoCache['e' + id];
+      saveStore();
+      closeModal('entryModal');
+      renderAll();
+      toast('已保存');
+    }
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- 密码历史 ---------- */
+var shownHist = {};
+async function openHistory(entryId) {
+  var e = store.entries.find(function (x) { return x.id === entryId; });
+  if (!e) return;
+  var curPw = await aesGcmDecrypt(DK, e.password_enc);
+  var items = store.history.filter(function (h) { return h.entry_id === entryId; }).sort(function (a, b) { return b.id - a.id; });
+  var html = '<div class="now-box"><div class="lab">当前密码 · 正在使用</div>'
+    + '<div class="val" data-hist-cell="cur">' + esc(maskSecret(curPw || '')) + '</div>'
+    + '<div class="when" style="font-size:11px;color:var(--muted)">设置于 ' + esc(dateOnly(e.updated_at))
+    + ' · 已修改 ' + items.length + ' 次</div>'
+    + '<div style="margin-top:6px;display:flex;gap:4px">'
+    + '<button type="button" class="icon-btn" data-eye-cur="' + entryId + '" title="查看">👁</button>'
+    + '<button type="button" class="icon-btn" data-copy-cur="' + entryId + '" title="复制">⧉</button></div></div>';
+  html += '<div class="tl">';
+  if (!items.length) html += '<div class="muted" style="padding:8px 0">还没有旧密码，改一次密码后这里会出现上一版。</div>';
+  for (var i = 0; i < items.length; i++) {
+    var h = items[i];
+    var op = await aesGcmDecrypt(DK, h.old_password_enc);
+    var mask = maskSecret(op || '');
+    html += '<div class="tl-item"><div><div class="hv" data-hist-cell="' + h.id + '">' + esc(shownHist[h.id] || mask) + '</div>'
+      + '<div class="when">' + esc(dateOnly(h.changed_at)) + (h.old_hint ? ' · 提示：' + esc(h.old_hint) : '') + '</div></div>'
+      + '<span class="ops">'
+      + '<button type="button" class="icon-btn" data-eye-hist="' + h.id + '" title="查看">👁</button>'
+      + '<button type="button" class="icon-btn" data-copy-hist="' + h.id + '" title="复制">⧉</button>'
+      + '<button type="button" class="btn btn-sm" data-restore-hist="' + h.id + '">恢复为当前密码</button>'
+      + '</span></div>';
+  }
+  html += '</div>';
+  $('historyBody').innerHTML = html;
+  $('historyEntryId').value = entryId;
+  openModal('historyModal');
+  bindHistoryButtons(entryId);
+}
+function bindHistoryButtons(entryId) {
+  var body = $('historyBody');
+  body.querySelectorAll('[data-eye-cur]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var cell = body.querySelector('[data-hist-cell="cur"]');
+      if (shownPwds['cur' + entryId]) {
+        delete shownPwds['cur' + entryId];
+        openHistory(entryId);
+        return;
+      }
+      var e = store.entries.find(function (x) { return x.id === entryId; });
+      var pw = e ? await aesGcmDecrypt(DK, e.password_enc) : null;
+      if (pw === null) { toast('解密失败'); return; }
+      shownPwds['cur' + entryId] = pw;
+      cell.textContent = pw;
+    });
+  });
+  body.querySelectorAll('[data-copy-cur]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var e = store.entries.find(function (x) { return x.id === entryId; });
+      var pw = e ? await aesGcmDecrypt(DK, e.password_enc) : null;
+      if (pw === null) { toast('复制失败'); return; }
+      copyText(pw);
+    });
+  });
+  body.querySelectorAll('[data-eye-hist]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var hid = +b.getAttribute('data-eye-hist');
+      var cell = body.querySelector('[data-hist-cell="' + hid + '"]');
+      if (shownHist[hid]) { delete shownHist[hid]; openHistory(entryId); return; }
+      var h = store.history.find(function (x) { return x.id === hid; });
+      var pw = h ? await aesGcmDecrypt(DK, h.old_password_enc) : null;
+      if (pw === null) { toast('解密失败'); return; }
+      shownHist[hid] = pw;
+      cell.textContent = pw;
+    });
+  });
+  body.querySelectorAll('[data-copy-hist]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var hid = +b.getAttribute('data-copy-hist');
+      if (shownHist[hid]) { copyText(shownHist[hid]); return; }
+      var h = store.history.find(function (x) { return x.id === hid; });
+      var pw = h ? await aesGcmDecrypt(DK, h.old_password_enc) : null;
+      if (pw === null) { toast('复制失败'); return; }
+      copyText(pw);
+    });
+  });
+  body.querySelectorAll('[data-restore-hist]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var hid = +b.getAttribute('data-restore-hist');
+      var h = store.history.find(function (x) { return x.id === hid; });
+      var e = store.entries.find(function (x) { return x.id === entryId; });
+      if (!h || !e) return;
+      var oldPw = await aesGcmDecrypt(DK, h.old_password_enc);
+      var curPw = await aesGcmDecrypt(DK, e.password_enc);
+      if (oldPw === null || curPw === null) { toast('恢复失败'); return; }
+      store.history.push({
+        id: store.seq.hist++, entry_id: entryId,
+        old_password_enc: e.password_enc, old_hint: e.hint || '', changed_at: nowStr()
+      });
+      var hs = store.history.filter(function (x) { return x.entry_id === entryId; }).sort(function (a, b) { return b.id - a.id; });
+      hs.slice(10).forEach(function (x) { store.history = store.history.filter(function (y) { return y.id !== x.id; }); });
+      e.password_enc = await aesGcmEncrypt(DK, oldPw);
+      e.updated_at = nowStr();
+      delete shownPwds[entryId];
+      saveStore();
+      closeModal('historyModal');
+      renderAll();
+      toast('已恢复为当前密码');
+    });
+  });
+}
+
+/* ---------- 二次确认 ---------- */
+var confirmCb = null;
+function askConfirm(text, cb) {
+  $('confirmText').textContent = text;
+  confirmCb = cb;
+  openModal('confirmModal');
+}
+$('confirmYes').addEventListener('click', function () {
+  closeModal('confirmModal');
+  if (confirmCb) { var cb = confirmCb; confirmCb = null; cb(); }
+});
+/* 密码输入弹窗（1.05：加密备份导入、开启指纹解锁时用） */
+var pwPromptCb = null;
+function askPassword(title, cb) {
+  $('pwPromptTitle').textContent = title;
+  $('pwPromptInput').value = '';
+  pwPromptCb = cb;
+  openModal('pwPromptModal');
+  setTimeout(function () { $('pwPromptInput').focus(); }, 50);
+}
+$('pwPromptYes').addEventListener('click', function () {
+  var v = $('pwPromptInput').value;
+  closeModal('pwPromptModal');
+  var cb = pwPromptCb; pwPromptCb = null;
+  if (cb) cb(v);
+});
+$('pwPromptCancel').addEventListener('click', function () { pwPromptCb = null; });
+$('pwPromptInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); $('pwPromptYes').click(); }
+});
+
+/* ---------- 私密信息 ---------- */
+var shownNums = {};
+var shownVaultPwds = {};   // vaultId -> 密码明文（仅内存）
+async function renderVault() {
+  var grid = $('vaultGrid');
+  var vq = (typeof vaultFilter !== 'undefined' ? vaultFilter.q : '') || '';
+  var items = store.vault.slice().sort(function (a, b) { return b.id - a.id; }).filter(function (v) {
+    if (!vq) return true;
+    return ((v.title || '') + ' ' + (v.category || '')).toLowerCase().indexOf(vq) !== -1;
+  });
+  if (!items.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="big">🛡️</div>还没有私密信息<br><span style="font-size:12px">点右上角「新增私密信息」添加证件或银行卡</span></div>';
+    return;
+  }
+  var masks = {};
+  var vphotos = {};
+  for (var i = 0; i < items.length; i++) {
+    var v = items[i];
+    var data = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+    masks[v.id] = { mask: maskNumber(data.num || ''), note: data.note || '', pwMask: maskSecret(data.password || ''), hasPw: !!data.password };
+    vphotos[v.id] = await decryptPhotoList(v, 'v' + v.id);
+  }
+  grid.innerHTML = items.map(function (v) {
+    var m = masks[v.id];
+    var shown = shownNums[v.id];
+    var shownPw = shownVaultPwds[v.id];
+    var ph = (vphotos[v.id] || []).map(function (u, idx) {
+      return '<span class="thumb-dl-wrap"><img class="thumb" src="' + u + '" data-view-photo="v' + v.id + '" data-photo-idx="' + idx + '" alt="照片"><button type="button" class="thumb-dl" data-dl-photo="v' + v.id + '" data-photo-idx="' + idx + '" data-dl-name="' + esc(safeFileName(v.title) + '_' + (idx + 1) + '.jpg') + '" title="下载">⬇</button></span>';
+    }).join('');
+    return '<div class="vcard" data-open-vault="' + v.id + '"><div class="vcard-top">'
+      + '<div class="avatar" style="background:' + avatarColor(v.title) + '">' + esc((v.title || '?').slice(0, 1)) + '</div>'
+      + '<span class="t">' + esc(v.title) + '</span>'
+      + '<span class="tag cat">' + esc(v.category || '未分类') + '</span>'
+      + '<span class="lock">🔒 已加密</span></div>'
+      + '<div class="vnum" data-num-cell="' + v.id + '">' + esc(shown || m.mask) + '</div>'
+      + (m.hasPw ? '<div class="row-sub" style="margin-top:2px">密码 <span class="pw-cell" data-vault-pw-cell="' + v.id + '">' + esc(shownPw || m.pwMask) + '</span>'
+      + ' <button type="button" class="eye-inline" data-eye-vault-pw="' + v.id + '" title="查看密码">' + (shownPw ? '🙈' : '👁') + '</button>'
+      + ' <button type="button" class="eye-inline" data-copy-vault-pw="' + v.id + '" title="复制密码">⧉</button></div>' : '')
+      + (m.note ? '<div class="vnote">' + esc(m.note) + '</div>' : '')
+      + (ph ? '<div class="row-photos">' + ph + '</div>' : '')
+      + '<div class="vfoot"><span class="date">' + esc(dateOnly(v.updated_at)) + '</span>'
+      + '<button type="button" class="icon-btn" data-eye-vault="' + v.id + '" title="查看号码">' + (shown ? '🙈' : '👁') + '</button>'
+      + '<button type="button" class="icon-btn" data-edit-vault="' + v.id + '" title="编辑">✎</button>'
+      + '<button type="button" class="icon-btn" data-del-vault="' + v.id + '" title="删除">🗑</button>'
+      + '</div></div>';
+  }).join('');
+  grid.querySelectorAll('[data-open-vault]').forEach(function (card) {
+    card.addEventListener('click', function (ev) {
+      if (ev.target.closest('button, a, [data-view-photo]')) return;
+      openVaultDetail(+card.getAttribute('data-open-vault'));
+    });
+  });
+  grid.querySelectorAll('[data-eye-vault-pw]').forEach(function (btn) {
+    btn.addEventListener('click', async function (ev) {
+      ev.stopPropagation();
+      var id = +btn.getAttribute('data-eye-vault-pw');
+      if (shownVaultPwds[id]) { delete shownVaultPwds[id]; renderVault(); return; }
+      var v = store.vault.find(function (x) { return x.id === id; });
+      if (!v) return;
+      var d = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+      if (!d.password) { toast('没有保存密码'); return; }
+      shownVaultPwds[id] = d.password;
+      renderVault();
+    });
+  });
+  grid.querySelectorAll('[data-copy-vault-pw]').forEach(function (btn) {
+    btn.addEventListener('click', async function (ev) {
+      ev.stopPropagation();
+      var id = +btn.getAttribute('data-copy-vault-pw');
+      if (shownVaultPwds[id]) { copyText(shownVaultPwds[id]); return; }
+      var v = store.vault.find(function (x) { return x.id === id; });
+      if (!v) return;
+      var d = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+      if (!d.password) { toast('没有保存密码'); return; }
+      copyText(d.password);
+    });
+  });
+  grid.querySelectorAll('[data-eye-vault]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var id = +btn.getAttribute('data-eye-vault');
+      var cell = document.querySelector('[data-num-cell="' + id + '"]');
+      if (!cell) return;
+      if (shownNums[id]) { delete shownNums[id]; renderVault(); return; }
+      var v = store.vault.find(function (x) { return x.id === id; });
+      if (!v) return;
+      var plain = await aesGcmDecrypt(DK, v.note_enc);
+      if (plain === null) { toast('解密失败'); return; }
+      var data = { num: '' };
+      try { data = JSON.parse(plain); } catch (e) { data = { num: plain }; }
+      shownNums[id] = data.num || '';
+      renderVault();
+    });
+  });
+  grid.querySelectorAll('[data-edit-vault]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var id = +btn.getAttribute('data-edit-vault');
+      var v = store.vault.find(function (x) { return x.id === id; });
+      if (!v) return;
+      var plain = await aesGcmDecrypt(DK, v.note_enc);
+      if (plain === null) { toast('解密失败'); return; }
+      var data = { num: '', note: '' };
+      try { data = JSON.parse(plain); } catch (e) { data = { num: '', note: plain }; }
+      fillVaultForm({ id: id, title: v.title, category: v.category, num: data.num || '', note: data.note || '', photos_enc: v.photos_enc, photos_files: v.photos_files });
+      openModal('vaultModal');
+    });
+  });
+  grid.querySelectorAll('[data-del-vault]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = +btn.getAttribute('data-del-vault');
+      var v = store.vault.find(function (x) { return x.id === id; });
+      if (!v) return;
+      askConfirm('确定删除「' + v.title + '」吗？删除后无法恢复。', function () {
+        deleteFileRefs(v.photos_files);
+        store.vault = store.vault.filter(function (x) { return x.id !== id; });
+        delete shownNums[id];
+        delete photoCache['v' + id];
+        saveStore();
+        renderAll();
+        toast('已删除');
+      });
+    });
+  });
+}
+function fillVaultForm(d) {
+  $('vaultId').value = d.id || '';
+  $('vaultTitle').value = d.title || '';
+  fillCatSelect($('vaultCategory'), vaultCats(), d.category || vaultCats()[0]);
+  $('vaultNumber').value = d.num || '';
+  $('vaultPassword').value = '';
+  $('vaultPassword').placeholder = d.id ? '留空表示不修改密码' : '可选，如银行卡密码';
+  $('vaultNote').value = d.note || '';
+  $('vaultModalTitle').textContent = d.id ? '编辑私密信息' : '新增私密信息';
+  vaultPhotoList = [];
+  renderVaultPhotoThumbs();
+  if (d.id) {
+    decryptPhotoList(d, 'v' + d.id).then(function (list) {
+      if (+$('vaultId').value === d.id) { vaultPhotoList = list.slice(); renderVaultPhotoThumbs(); }
+    });
+  }
+}
+var vaultPhotoList = [];   // 当前编辑的私密信息照片（dataUrl 数组，仅内存）
+function renderVaultPhotoThumbs() {
+  var box = $('vaultPhotoThumbs');
+  box.innerHTML = vaultPhotoList.map(function (u, idx) {
+    return '<span class="thumb-wrap"><img class="thumb" src="' + u + '" data-vault-thumb="' + idx + '" alt="照片"><button type="button" class="thumb-del" data-vault-thumb-del="' + idx + '">✕</button></span>';
+  }).join('');
+  box.querySelectorAll('[data-vault-thumb]').forEach(function (im) {
+    im.addEventListener('click', function () { openPhotoViewer(vaultPhotoList[+im.getAttribute('data-vault-thumb')], '', 'image/jpeg'); });
+  });
+  box.querySelectorAll('[data-vault-thumb-del]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      vaultPhotoList.splice(+b.getAttribute('data-vault-thumb-del'), 1);
+      renderVaultPhotoThumbs();
+    });
+  });
+}
+async function addVaultPhotos(files) {
+  for (var i = 0; i < files.length; i++) {
+    if (vaultPhotoList.length >= 6) { toast('一条最多 6 张照片'); break; }
+    try {
+      var u = await compressImage(files[i]);
+      if (u.length > 800 * 1024 * 1.37) { toast('照片压缩后仍太大，已跳过'); continue; }
+      vaultPhotoList.push(u);
+    } catch (e) { toast('照片读取失败'); }
+  }
+  renderVaultPhotoThumbs();
+}
+$('vaultPhotoBtn').addEventListener('click', async function () {
+  if (capPlugin('Camera')) {
+    var u = await pickPhotoDataUrl();
+    if (u) addPhotoDataUrl(vaultPhotoList, renderVaultPhotoThumbs, u, '一条最多 6 张照片');
+    return;
+  }
+  $('vaultPhotoInput').click();
+});
+$('vaultPwEye').addEventListener('click', function () {
+  var i = $('vaultPassword');
+  i.type = i.type === 'password' ? 'text' : 'password';
+});
+$('genVaultPwBtn').addEventListener('click', function () {
+  var pw = genPassword(16);
+  var i = $('vaultPassword');
+  i.value = pw; i.type = 'text';
+  toast('已生成强密码，请保存');
+});
+$('vaultPhotoInput').addEventListener('change', function () {
+  var files = $('vaultPhotoInput').files;
+  $('vaultPhotoInput').value = '';
+  addVaultPhotos(files);
+});
+$('addVaultBtn').addEventListener('click', function () {
+  fillVaultForm({});
+  openModal('vaultModal');
+});
+$('saveVaultBtn').addEventListener('click', async function () {
+  var id = $('vaultId').value ? +$('vaultId').value : 0;
+  var title = $('vaultTitle').value.trim();
+  var category = vaultCats().indexOf($('vaultCategory').value) !== -1 ? $('vaultCategory').value : '未分类';
+  var num = $('vaultNumber').value.trim();
+  var vp = $('vaultPassword').value;
+  var note = $('vaultNote').value.trim();
+  if (!title) { toast('请填写名称'); return; }
+  if (!num) { toast('请填写号码'); return; }
+  var targetId = id || store.seq.vault;
+  var oldFiles = id ? (function () { var vo = store.vault.find(function (x) { return x.id === id; }); return vo ? vo.photos_files : []; })() : [];
+  var vStored = await storePhotoDataUrls('v', targetId, vaultPhotoList, oldFiles);
+  if (!id) {
+    var enc = await aesGcmEncrypt(DK, JSON.stringify({ num: num, note: note, password: vp }));
+    store.vault.push({ id: store.seq.vault++, title: title, category: category, note_enc: enc, photos_enc: vStored.enc, photos_files: vStored.files, created_at: nowStr(), updated_at: nowStr() });
+  } else {
+    var v = store.vault.find(function (x) { return x.id === id; });
+    if (!v) return;
+    var old = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+    var newPw = vp ? vp : (old.password || '');
+    v.title = title; v.category = category;
+    v.note_enc = await aesGcmEncrypt(DK, JSON.stringify({ num: num, note: note, password: newPw }));
+    v.photos_enc = vStored.enc; v.photos_files = vStored.files; v.updated_at = nowStr();
+    delete shownNums[id];
+    delete shownVaultPwds[id];
+    delete photoCache['v' + id];
+  }
+  saveStore();
+  closeModal('vaultModal');
+  renderAll();
+  toast('已保存');
+});
+
+/* ---------- 分类管理 ---------- */
+function renderCatLists() {
+  function rows(kind, list, items) {
+    if (!list.length) return '<div class="muted" style="font-size:12px">暂无分类</div>';
+    return list.map(function (c) {
+      var n = items.filter(function (x) { return x.category === c; }).length;
+      return '<div class="cat-row"><input type="text" value="' + esc(c) + '" data-cat-name="' + esc(c) + '" data-cat-kind="' + kind + '"><span class="cnt">' + n + ' 条</span><button type="button" class="btn btn-sm btn-danger" data-cat-del="' + esc(c) + '" data-cat-kind="' + kind + '">删除</button></div>';
+    }).join('');
+  }
+  $('entryCatList').innerHTML = rows('entry', store.entryCats, store.entries);
+  $('vaultCatList').innerHTML = rows('vault', store.vaultCats, store.vault);
+  document.querySelectorAll('#catModal [data-cat-name]').forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      renameCat(inp.getAttribute('data-cat-kind'), inp.getAttribute('data-cat-name'), inp.value);
+    });
+  });
+  document.querySelectorAll('#catModal [data-cat-del]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      deleteCat(b.getAttribute('data-cat-kind'), b.getAttribute('data-cat-del'));
+    });
+  });
+}
+function renameCat(kind, oldName, newName) {
+  newName = (newName || '').trim();
+  if (!newName || newName === oldName) { renderCatLists(); return; }
+  if (newName === '未分类' || newName === '全部') { toast('这个名字是系统保留的'); renderCatLists(); return; }
+  var list = kind === 'entry' ? store.entryCats : store.vaultCats;
+  if (list.indexOf(newName) !== -1) { toast('分类名已存在'); renderCatLists(); return; }
+  list[list.indexOf(oldName)] = newName;
+  var items = kind === 'entry' ? store.entries : store.vault;
+  items.forEach(function (x) { if (x.category === oldName) x.category = newName; });
+  saveStore();
+  renderCatLists();
+  buildCatFilter();
+  initCatSelects();
+  renderAll();
+}
+function deleteCat(kind, name) {
+  askConfirm('删除分类「' + name + '」？该分类下的条目会归入“未分类”，不会删除。', function () {
+    var list = kind === 'entry' ? store.entryCats : store.vaultCats;
+    var i = list.indexOf(name);
+    if (i !== -1) list.splice(i, 1);
+    var items = kind === 'entry' ? store.entries : store.vault;
+    items.forEach(function (x) { if (x.category === name) x.category = '未分类'; });
+    if (kind === 'entry' && entryFilter.cat === name) entryFilter.cat = '全部';
+    saveStore();
+    renderCatLists();
+    buildCatFilter();
+    initCatSelects();
+    renderAll();
+    toast('分类已删除，条目已归入“未分类”');
+  });
+}
+function addCat(kind, inputEl) {
+  var name = (inputEl.value || '').trim();
+  if (!name) { toast('请填写分类名'); return; }
+  if (name === '未分类' || name === '全部') { toast('这个名字是系统保留的'); return; }
+  var list = kind === 'entry' ? store.entryCats : store.vaultCats;
+  if (list.indexOf(name) !== -1) { toast('分类已存在'); return; }
+  list.push(name);
+  inputEl.value = '';
+  saveStore();
+  renderCatLists();
+  buildCatFilter();
+  initCatSelects();
+  toast('分类已添加');
+}
+$('addEntryCatBtn').addEventListener('click', function () { addCat('entry', $('newEntryCat')); });
+$('addVaultCatBtn').addEventListener('click', function () { addCat('vault', $('newVaultCat')); });
+document.querySelectorAll('[data-cat-manage]').forEach(function (b) {
+  b.addEventListener('click', function () { renderCatLists(); openModal('catModal'); });
+});
+
+/* ---------- 记事本 ---------- */
+var noteFilter = { q: '', kind: '全部' };
+var NOTE_KINDS = ['全部', '文字', '语音', '照片', '视频', '文件'];
+var noteAttachList = [];   // 当前编辑的附件（{name, mime, dataUrl}，仅内存）
+var noteVoiceUsed = false;
+var noteRecog = null;
+
+function noteKindOf(n) {
+  if (n.kind) return n.kind;
+  if (n.voice) return '语音';
+  return '文字';
+}
+function buildNoteKindChips() {
+  var box = $('noteKindChips');
+  box.innerHTML = NOTE_KINDS.map(function (k) {
+    return '<button type="button" class="chip' + (noteFilter.kind === k ? ' active' : '') + '" data-kind="' + esc(k) + '">' + esc(k) + '</button>';
+  }).join('');
+  box.querySelectorAll('[data-kind]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      noteFilter.kind = b.getAttribute('data-kind');
+      renderNotes();
+    });
+  });
+}
+$('noteSearchInput').addEventListener('input', function () {
+  noteFilter.q = $('noteSearchInput').value.trim().toLowerCase();
+  renderNotes();
+});
+async function renderNotes() {
+  buildNoteKindChips();
+  var list = store.notes.slice().sort(function (a, b) { return b.id - a.id; });
+  var box = $('noteList');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty"><div class="big">📝</div>还没有记事<br><span style="font-size:12px">点右上角「写记事」记第一条</span></div>';
+    return;
+  }
+  var dec = {};
+  for (var i = 0; i < list.length; i++) {
+    var n = list[i];
+    var content = await aesGcmDecrypt(DK, n.content_enc) || '';
+    var atts = await decryptNoteAtts(n);
+    dec[n.id] = { content: content, atts: atts };
+  }
+  var q = noteFilter.q;
+  var shown = list.filter(function (n) {
+    if (noteFilter.kind !== '全部' && noteKindOf(n) !== noteFilter.kind) return false;
+    if (!q) return true;
+    return ((n.title || '') + ' ' + dec[n.id].content).toLowerCase().indexOf(q) !== -1;
+  });
+  if (!shown.length) {
+    box.innerHTML = '<div class="empty"><div class="big">📝</div>没有符合条件的记事</div>';
+    return;
+  }
+  box.innerHTML = shown.map(function (n) {
+    var d = dec[n.id];
+    var snippet = d.content.length > 60 ? d.content.slice(0, 60) + '…' : d.content;
+    var thumbs = '';
+    var files = '';
+    d.atts.forEach(function (a, idx) {
+      if (a.mime.indexOf('image/') === 0) {
+        thumbs += '<span class="thumb-dl-wrap"><img class="thumb" src="' + a.dataUrl + '" data-note-img="' + n.id + ':' + idx + '" alt="照片"><button type="button" class="thumb-dl" data-dl-note="' + n.id + '" data-att-idx="' + idx + '" data-dl-name="' + esc(a.name) + '" title="下载">⬇</button></span>';
+      } else {
+        files += '<button type="button" class="chip" data-note-file="' + n.id + ':' + idx + '">' + (a.mime.indexOf('video/') === 0 ? '🎬 ' : '📎 ') + esc(a.name) + '</button><button type="button" class="btn btn-sm" data-dl-note="' + n.id + '" data-att-idx="' + idx + '" data-dl-name="' + esc(a.name) + '" title="下载">⬇</button>';
+      }
+    });
+    return '<div class="row" data-open-note="' + n.id + '">'
+      + '<div class="avatar" style="background:' + avatarColor(n.title) + '">📝</div>'
+      + '<div class="row-main"><div class="row-title"><span class="site">' + esc(n.title || '无标题') + '</span>'
+      + '<span class="note-kind' + (noteKindOf(n) === '语音' ? ' voice' : '') + '">' + esc(noteKindOf(n)) + '</span></div>'
+      + (snippet ? '<div class="row-sub hintline">' + esc(snippet) + '</div>' : '')
+      + (thumbs ? '<div class="row-photos">' + thumbs + '</div>' : '')
+      + (files ? '<div class="row-photos">' + files + '</div>' : '')
+      + '<div class="hist-line">' + esc(dateOnly(n.updated_at)) + '</div>'
+      + '</div>'
+      + '<div class="row-actions">'
+      + '<button type="button" class="icon-btn" data-edit-note="' + n.id + '" title="编辑">✎</button>'
+      + '<button type="button" class="icon-btn" data-del-note="' + n.id + '" title="删除">🗑</button>'
+      + '</div></div>';
+  }).join('');
+  bindNoteRowButtons();
+}
+function bindNoteRowButtons() {
+  document.querySelectorAll('[data-open-note]').forEach(function (row) {
+    row.addEventListener('click', function (ev) {
+      if (ev.target.closest('button, a, [data-note-img], [data-note-file]')) return;
+      openNoteDetail(+row.getAttribute('data-open-note'));
+    });
+  });
+  document.querySelectorAll('[data-note-img]').forEach(function (im) {
+    im.addEventListener('click', function () {
+      var parts = im.getAttribute('data-note-img').split(':');
+      var nid = +parts[0], aidx = +parts[1];
+      getNoteAttsById(nid).then(function (atts) {
+        var a = atts[aidx];
+        if (a) openPhotoViewer(a.dataUrl, a.name, a.mime);
+        else toast('照片读取失败');
+      });
+    });
+  });
+  document.querySelectorAll('[data-note-file]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var parts = b.getAttribute('data-note-file').split(':');
+      var nid = +parts[0], aidx = +parts[1];
+      getNoteAttsById(nid).then(function (atts) {
+        var a = atts[aidx];
+        if (!a) { toast('文件读取失败'); return; }
+        if (a.mime.indexOf('video/') === 0) { openPhotoViewer(a.dataUrl, a.name, a.mime); return; }
+        downloadFile(a.name, a.dataUrl);
+      });
+    });
+  });
+  document.querySelectorAll('[data-edit-note]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = +btn.getAttribute('data-edit-note');
+      var n = store.notes.find(function (x) { return x.id === id; });
+      if (!n) return;
+      fillNoteForm(n);
+      openModal('noteModal');
+    });
+  });
+  document.querySelectorAll('[data-del-note]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = +btn.getAttribute('data-del-note');
+      var n = store.notes.find(function (x) { return x.id === id; });
+      if (!n) return;
+      askConfirm('确定删除记事「' + (n.title || '无标题') + '」吗？删除后无法恢复。', function () {
+        deleteFileRefs(n.attachments_files);
+        store.notes = store.notes.filter(function (x) { return x.id !== id; });
+        delete notePhotoCache[id];
+        saveStore();
+        renderAll();
+        toast('已删除');
+      });
+    });
+  });
+}
+function renderNoteAttachList() {
+  var box = $('noteAttachList');
+  box.innerHTML = noteAttachList.map(function (a, idx) {
+    var size = Math.round(a.dataUrl.length * 0.73 / 1024);
+    var thumb = a.mime.indexOf('image/') === 0
+      ? '<img class="thumb" src="' + a.dataUrl + '" style="width:40px;height:40px" data-note-att-img="' + idx + '" alt="照片">'
+      : a.mime.indexOf('audio/') === 0
+      ? '<audio controls src="' + a.dataUrl + '" style="max-width:150px;height:34px" preload="metadata"></audio>'
+      : '<span>' + (a.mime.indexOf('video/') === 0 ? '🎬' : '📎') + '</span>';
+    return '<div class="attach-item">' + thumb + '<span class="nm">' + esc(a.name) + '</span><span class="sz">约 ' + size + 'KB</span><button type="button" class="btn btn-sm btn-danger" data-note-att-del="' + idx + '">删除</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-note-att-img]').forEach(function (im) {
+    im.addEventListener('click', function () {
+      var a = noteAttachList[+im.getAttribute('data-note-att-img')];
+      if (a) openPhotoViewer(a.dataUrl, a.name, a.mime);
+    });
+  });
+  box.querySelectorAll('[data-note-att-del]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      noteAttachList.splice(+b.getAttribute('data-note-att-del'), 1);
+      renderNoteAttachList();
+    });
+  });
+}
+function bindNoteAttachInput(inputEl, acceptKind) {
+  inputEl.addEventListener('change', async function () {
+    var files = inputEl.files;
+    inputEl.value = '';
+    for (var i = 0; i < files.length; i++) {
+      if (noteAttachList.length >= 6) { toast('一条记事最多 6 个附件'); break; }
+      var f = files[i];
+      try {
+        var dataUrl = acceptKind === 'photo' ? await compressImage(f) : await readFileAsDataUrl(f);
+        if (dataUrl.length > attSizeLimit() * 1.37) { toast('文件 ' + f.name + ' 太大，已跳过（单个不超过 ' + attLimitText() + '）'); continue; }
+        noteAttachList.push({ name: f.name, mime: f.type || 'application/octet-stream', dataUrl: dataUrl });
+      } catch (e) { toast('文件读取失败'); }
+    }
+    renderNoteAttachList();
+  });
+}
+$('notePhotoBtn').addEventListener('click', async function () {
+  if (capPlugin('Camera')) {
+    var u = await pickPhotoDataUrl();
+    if (!u) return;
+    if (noteAttachList.length >= 6) { toast('一条记事最多 6 个附件'); return; }
+    if (u.length > 3 * 1024 * 1024 * 1.37) { toast('照片太大，已跳过（单个不超过 3MB）'); return; }
+    noteAttachList.push({ name: photoFileName(), mime: 'image/jpeg', dataUrl: u });
+    renderNoteAttachList();
+    return;
+  }
+  $('notePhotoInput').click();
+});
+$('noteVideoBtn').addEventListener('click', async function () {
+  if (await pickNoteFilesNative('video')) return;
+  $('noteVideoInput').click();
+});
+$('noteFileBtn').addEventListener('click', async function () {
+  if (await pickNoteFilesNative('file')) return;
+  $('noteFileInput').click();
+});
+bindNoteAttachInput($('notePhotoInput'), 'photo');
+bindNoteAttachInput($('noteVideoInput'), 'file');
+bindNoteAttachInput($('noteFileInput'), 'file');
+function stopRecog() {
+  if (noteRecog) { try { noteRecog.stop(); } catch (e) { /* 忽略 */ } noteRecog = null; }
+  var st = $('noteRecState');
+  if (st) { st.textContent = ''; st.classList.remove('mic-live'); }
+}
+/* ---------- 记事语音：有识别 API 用识别，否则用 MediaRecorder 录音 ---------- */
+var noteRecorder = null;   // 正在录音的 MediaRecorder（仅内存）
+var noteRecChunks = [];
+var noteRecStream = null;
+var noteRecDiscard = false;
+var noteRecDone = null;
+function recFileName(mime) {
+  var ext = 'webm';
+  if (mime) {
+    if (mime.indexOf('mp4') !== -1) ext = 'mp4';
+    else if (mime.indexOf('aac') !== -1) ext = 'm4a';
+    else if (mime.indexOf('ogg') !== -1) ext = 'ogg';
+    else if (mime.indexOf('wav') !== -1) ext = 'wav';
+    else if (mime.indexOf('mpeg') !== -1 || mime.indexOf('mp3') !== -1) ext = 'mp3';
+  }
+  var t = nowStr().replace(/-/g, '').replace(' ', '_').replace(/:/g, '');
+  return '语音_' + t + '.' + ext;
+}
+function stopRecStream() {
+  if (noteRecStream) {
+    try { noteRecStream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) { /* 忽略 */ }
+    noteRecStream = null;
+  }
+}
+function resetRecUi() {
+  var st = $('noteRecState');
+  if (st) { st.textContent = ''; st.classList.remove('mic-live'); }
+  var btn = $('noteMicBtn');
+  if (btn) btn.textContent = '🎤 语音输入';
+}
+function stopRecording(discard) {
+  if (!noteRecorder) return Promise.resolve();
+  var rec = noteRecorder;
+  noteRecorder = null;
+  if (discard) noteRecDiscard = true;
+  stopRecStream();
+  resetRecUi();
+  return new Promise(function (resolve) {
+    noteRecDone = resolve;
+    try {
+      if (rec.state !== 'inactive') rec.stop();
+      else { noteRecDiscard = false; noteRecDone = null; resolve(); }
+    } catch (e) { noteRecDiscard = false; noteRecDone = null; resolve(); }
+  });
+}
+async function startRecording() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    toast('当前环境不支持录音，请手动输入');
+    return;
+  }
+  var stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') toast('麦克风权限被拒绝，请在系统设置里允许麦克风权限');
+    else if (e && e.name === 'NotFoundError') toast('没有找到麦克风设备');
+    else toast('无法启动录音，请检查麦克风权限');
+    return;
+  }
+  noteRecStream = stream;
+  noteRecChunks = [];
+  var mime = '';
+  try {
+    if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
+    else if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
+  } catch (e) { /* 忽略 */ }
+  var rec;
+  try {
+    rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  } catch (e) {
+    stopRecStream();
+    toast('无法启动录音');
+    return;
+  }
+  noteRecorder = rec;
+  rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) noteRecChunks.push(ev.data); };
+  rec.onstop = function () {
+    var done = noteRecDone; noteRecDone = null;
+    if (noteRecDiscard) { noteRecDiscard = false; if (done) done(); return; }
+    var blob = new Blob(noteRecChunks, { type: rec.mimeType || 'audio/webm' });
+    if (!blob.size) { toast('录音太短，没有录到声音'); if (done) done(); return; }
+    var r = new FileReader();
+    r.onload = function () {
+      var dataUrl = r.result;
+      if (!dataUrl || dataUrl.length > attSizeLimit() * 1.37) { toast('录音太大，已跳过（单个不超过 ' + attLimitText() + '）'); }
+      else {
+        noteAttachList.push({ name: recFileName(blob.type), mime: blob.type || 'audio/webm', dataUrl: dataUrl });
+        noteVoiceUsed = true;
+        renderNoteAttachList();
+      }
+      if (done) done();
+    };
+    r.onerror = function () { toast('录音保存失败'); if (done) done(); };
+    r.readAsDataURL(blob);
+  };
+  try {
+    rec.start();
+    var st = $('noteRecState');
+    if (st) { st.textContent = '正在录音… 再点一次停止'; st.classList.add('mic-live'); }
+    $('noteMicBtn').textContent = '⏹ 停止录音';
+  } catch (e) {
+    noteRecorder = null;
+    stopRecStream();
+    resetRecUi();
+    toast('录音启动失败');
+  }
+}
+/* ---------- 记事语音：原生录音插件优先，其次语音识别，再次 MediaRecorder ---------- */
+var noteVoiceRecActive = false;   // 原生插件正在录音（仅内存）
+async function startVoiceRecordingNative() {
+  var VR = capPlugin('VoiceRecorder');
+  if (!VR) return;
+  try {
+    var can = await VR.canDeviceVoiceRecord();
+    if (!can || !can.value) { toast('当前设备不支持录音'); return; }
+    var perm = await VR.requestAudioRecordingPermission();
+    if (!perm || !perm.value) { toast('麦克风权限被拒绝，请在系统设置里允许麦克风权限'); return; }
+    var st = await VR.startRecording();
+    if (!st || !st.value) { toast('录音启动失败'); return; }
+    noteVoiceRecActive = true;
+    var el = $('noteRecState');
+    if (el) { el.textContent = '正在录音… 再点一次停止'; el.classList.add('mic-live'); }
+    $('noteMicBtn').textContent = '⏹ 停止录音';
+  } catch (e) {
+    noteVoiceRecActive = false;
+    resetRecUi();
+    toast('录音启动失败');
+  }
+}
+async function stopVoiceRecordingNative(discard) {
+  var VR = capPlugin('VoiceRecorder');
+  if (!VR || !noteVoiceRecActive) return;
+  noteVoiceRecActive = false;
+  resetRecUi();
+  try {
+    var res = await VR.stopRecording();
+    if (discard) return;
+    var v = res && res.value;
+    if (!v || !v.recordDataBase64) { toast('录音太短，没有录到声音'); return; }
+    var mime = v.mimeType || 'audio/aac';
+    var dataUrl = 'data:' + mime + ';base64,' + v.recordDataBase64;
+    if (dataUrl.length > attSizeLimit() * 1.37) { toast('录音太大，已跳过（单个不超过 ' + attLimitText() + '）'); return; }
+    noteAttachList.push({ name: recFileName(mime), mime: mime, dataUrl: dataUrl });
+    noteVoiceUsed = true;
+    renderNoteAttachList();
+  } catch (e) {
+    if (!discard) toast('录音保存失败');
+  }
+}
+$('noteMicBtn').addEventListener('click', async function () {
+  if (capPlugin('VoiceRecorder')) {
+    if (noteVoiceRecActive) { await stopVoiceRecordingNative(); return; }
+    await startVoiceRecordingNative();
+    return;
+  }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    if (noteRecog) { stopRecog(); return; }
+    noteRecog = new SR();
+    noteRecog.lang = 'zh-CN';
+    noteRecog.interimResults = false;
+    noteRecog.onresult = function (ev) {
+      var text = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+      var ta = $('noteContent');
+      ta.value = (ta.value ? ta.value + ' ' : '') + text;
+      noteVoiceUsed = true;
+    };
+    noteRecog.onend = function () { noteRecog = null; $('noteRecState').textContent = ''; $('noteRecState').classList.remove('mic-live'); };
+    noteRecog.onerror = function () { noteRecog = null; $('noteRecState').textContent = ''; toast('语音识别失败'); };
+    try {
+      noteRecog.start();
+      $('noteRecState').textContent = '正在听… 再点一次停止';
+      $('noteRecState').classList.add('mic-live');
+    } catch (e) { noteRecog = null; toast('语音识别启动失败'); }
+    return;
+  }
+  if (noteRecorder) { stopRecording(); return; }
+  startRecording();
+});
+async function fillNoteForm(d) {
+  stopRecording(true);
+  stopVoiceRecordingNative(true);
+  $('noteId').value = d.id || '';
+  $('noteTitle').value = d.title || '';
+  $('noteContent').value = '';
+  $('noteModalTitle').textContent = d.id ? '编辑记事' : '写记事';
+  noteAttachList = [];
+  noteVoiceUsed = !!d.voice;
+  renderNoteAttachList();
+  if (d.id) {
+    var content = await aesGcmDecrypt(DK, d.content_enc) || '';
+    if (+$('noteId').value !== d.id) return;
+    $('noteContent').value = content;
+    var atts = await decryptNoteAtts(d);
+    if (+$('noteId').value === d.id) { noteAttachList = atts; renderNoteAttachList(); }
+  }
+}
+$('addNoteBtn').addEventListener('click', function () { fillNoteForm({}); openModal('noteModal'); });
+$('saveNoteBtn').addEventListener('click', async function () {
+  var id = $('noteId').value ? +$('noteId').value : 0;
+  var title = $('noteTitle').value.trim();
+  var content = $('noteContent').value;
+  if (!title && !content && !noteAttachList.length) { toast('标题、内容、附件至少填一项'); return; }
+  var kind = '文字';
+  if (noteVoiceUsed) kind = '语音';
+  else if (noteAttachList.some(function (a) { return a.mime.indexOf('video/') === 0; })) kind = '视频';
+  else if (noteAttachList.some(function (a) { return a.mime.indexOf('image/') === 0; })) kind = '照片';
+  else if (noteAttachList.length) kind = '文件';
+  var btn = $('saveNoteBtn');
+  btn.disabled = true;
+  try {
+    stopRecog();
+    await stopRecording();
+    await stopVoiceRecordingNative();
+    var contentEnc = await aesGcmEncrypt(DK, content);
+    var targetId = id || store.seq.note;
+    var oldAttFiles = id ? (function () { var no = store.notes.find(function (x) { return x.id === id; }); return no ? no.attachments_files : []; })() : [];
+    var storedAtts = await storeNoteAtts(targetId, noteAttachList, oldAttFiles);
+    if (!id) {
+      store.notes.push({ id: store.seq.note++, title: title, content_enc: contentEnc, kind: kind, voice: noteVoiceUsed ? 1 : 0, attachments_enc: storedAtts.enc, attachments_files: storedAtts.files, created_at: nowStr(), updated_at: nowStr() });
+    } else {
+      var n = store.notes.find(function (x) { return x.id === id; });
+      if (!n) return;
+      n.title = title; n.content_enc = contentEnc; n.kind = kind; n.voice = noteVoiceUsed ? 1 : 0; n.attachments_enc = storedAtts.enc; n.attachments_files = storedAtts.files; n.updated_at = nowStr();
+      delete notePhotoCache[id];
+    }
+    saveStore();
+    closeModal('noteModal');
+    renderAll();
+    toast('已保存');
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- 设置：改主密码 ---------- */
+$('newPw').addEventListener('input', function () {
+  updatePwStrength($('newPwStrength'), $('newPw').value);
+});
+$('changePwBtn').addEventListener('click', async function () {
+  var oldPw = $('oldPw').value;
+  var next = $('newPw').value;
+  var confirm = $('newPw2').value;
+  var errBox = $('pwErr');
+  function fail(msg) { errBox.textContent = msg; errBox.style.display = ''; }
+  errBox.style.display = 'none';
+  if (!oldPw || !next) { fail('请填写当前密码和新密码'); return; }
+  var btn = $('changePwBtn');
+  btn.disabled = true;
+  try {
+    if (!(await verifyMaster(oldPw, store.master_hash))) { fail('当前密码不正确'); return; }
+    if (Array.from(next).length < 8) { fail('新密码至少 8 位'); return; }
+    if (COMMON_PASSWORDS.indexOf(next.toLowerCase()) !== -1) { fail('新密码太常见，换一个'); return; }
+    var st = pwStrength(next);
+    if (st.classes < 2) { fail('新密码至少含两种字符类型（大小写字母、数字、符号）'); return; }
+    if (next !== confirm) { fail('两次输入的新密码不一致'); return; }
+    var salt = randomBytes(16);
+    var wrapped = await wrapDk(DK, next, salt, PBKDF2_ITERATIONS);
+    store.master_hash = await hashMaster(next, PBKDF2_ITERATIONS);
+    store.dk_salt = b64encode(salt);
+    store.dk_wrapped = wrapped;
+    store.dk_iter = PBKDF2_ITERATIONS;
+    // 指纹开关开着时，把新密码同步进安全存储，否则指纹解锁会失效
+    if (store.biometric) {
+      var SS = capPlugin(SS_PLUGIN);
+      if (SS) { try { await SS.set({ key: SS_MASTER_KEY, value: next }); } catch (e) { /* 同步失败不影响改密 */ } }
+    }
+    saveStore();
+    $('oldPw').value = ''; $('newPw').value = ''; $('newPw2').value = '';
+    showLogin('主密码已修改，请用新密码重新登录');
+    toast('主密码已修改');
+  } finally { btn.disabled = false; }
+});
+
+async function runSecurityCheck() {
+  var el = $('secCheckResult');
+  if (el) el.textContent = '检查中…';
+  try {
+    var weak = [];
+    var byHash = {};
+    for (var i = 0; i < store.entries.length; i++) {
+      var e = store.entries[i];
+      var pw = await aesGcmDecrypt(DK, e.password_enc) || '';
+      if (!pw) continue;
+      var r = pwStrength(pw);
+      if (pw.length < 10 || r.score <= 1) weak.push(e.site);
+      var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+      var hex = Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      if (!byHash[hex]) byHash[hex] = [];
+      byHash[hex].push(e.site);
+    }
+    var reused = [];
+    Object.keys(byHash).forEach(function (h) { if (byHash[h].length > 1) reused.push(byHash[h].join('、')); });
+    var html = '账号 ' + store.entries.length + ' 条；弱密码 ' + weak.length + ' 条；重复密码 ' + reused.length + ' 组。';
+    if (weak.length) html += '<br>弱密码：' + weak.map(esc).join('、');
+    if (reused.length) html += '<br>重复密码：' + reused.map(esc).join('；');
+    if (!weak.length && !reused.length) html += '<br>未发现弱密码或重复密码。';
+    if (el) el.innerHTML = html;
+  } catch (e) {
+    if (el) el.textContent = '检查失败，请重试';
+  }
+}
+$('secCheckBtn').addEventListener('click', function () { runSecurityCheck(); });
+/* ---------- 智能识别导入（1.0） ---------- */
+var SI_VAULT_KEYS = ['身份证', '银行卡', '社保', '医保'];
+var SI_KEYS = {
+  '项目': 'category', '子分类': 'subcategory', '名称': 'site', '姓名': 'site',
+  '账号': 'user', '帐号': 'user', '用户名': 'user',
+  '密码': 'password', '号码': 'number', '卡号': 'number', '身份证号': 'number',
+  '备注': 'note', '有效期': 'note', '开户行': 'note'
+};
+function siFindIdOrCard(text) {
+  var runs = String(text || '').match(/\d+[Xx]?/g) || [];
+  for (var i = 0; i < runs.length; i++) {
+    var tok = runs[i];
+    var digits = tok.replace(/[Xx]$/, '');
+    if (/^\d{17}[Xx]$/.test(tok) || digits.length === 18) return { kind: 'id', num: tok };
+    if (digits.length >= 16 && digits.length <= 19) return { kind: 'card', num: digits };
+  }
+  return null;
+}
+function siHasVaultKeyword(text) {
+  return SI_VAULT_KEYS.some(function (k) { return String(text || '').indexOf(k) !== -1; });
+}
+function siParseFields(seg) {
+  var m = String(seg || '').trim().match(/^([^：:]{1,10})[：:]\s*(.*)$/);
+  if (!m) return null;
+  var k = SI_KEYS[m[1].trim()];
+  if (!k) return null;
+  return { key: k, value: m[2].trim() };
+}
+function siParseStructured(chunk) {
+  var cands = [String(chunk).split('\n'), String(chunk).split(/\s*\/\s*/)];
+  var best = null, bestN = 0;
+  cands.forEach(function (segs) {
+    var rec = {}, n = 0;
+    segs.forEach(function (s) {
+      var f = siParseFields(s.trim());
+      if (f) { rec[f.key] = f.value; n++; }
+    });
+    if (n > bestN) { best = rec; bestN = n; }
+  });
+  return bestN >= 2 ? best : null;
+}
+function siRecordToItem(rec, rawText) {
+  var cat = rec.subcategory || rec.category || '未分类';
+  if (rec.number || siHasVaultKeyword(rawText)) {
+    return { kind: 'vault', title: rec.site || rec.category || '私密信息', number: rec.number || '', password: rec.password || '', note: rec.note || '', category: cat };
+  }
+  if (rec.site || rec.user || rec.password) {
+    return { kind: 'entry', site: rec.site || '', user: rec.user || '', password: rec.password || '', note: rec.note || '', category: cat };
+  }
+  return { kind: 'note', title: (rec.site || rawText || '').slice(0, 30), content: rawText };
+}
+function siParseLine(line) {
+  var tokens = String(line || '').trim().split(/[\s\u3000]+/).filter(Boolean);
+  if (!tokens.length) return null;
+  var joined = tokens.join(' ');
+  var found = siFindIdOrCard(joined);
+  if (found) {
+    var idx = -1;
+    for (var i = 0; i < tokens.length; i++) { if (tokens[i].indexOf(found.num) !== -1) { idx = i; break; } }
+    var before = tokens.slice(0, idx).filter(function (t) { return SI_VAULT_KEYS.indexOf(t) === -1; });
+    var after = tokens.slice(idx + 1);
+    var title = before.join('') || (found.kind === 'id' ? '身份证' : '银行卡');
+    return { kind: 'vault', title: title, number: found.num, password: after[0] || '', note: after.slice(1).join(' '), category: '未分类' };
+  }
+  if (tokens.length >= 3) {
+    return { kind: 'entry', site: tokens[0], user: tokens[1], password: tokens[2], note: tokens.slice(3).join(' '), category: '未分类' };
+  }
+  return null;
+}
+function parseSmartImport(text) {
+  var items = [];
+  var chunks = String(text || '').replace(/\r\n/g, '\n').split(/\n\s*\n/).map(function (c) { return c.trim(); }).filter(Boolean);
+  chunks.forEach(function (chunk) {
+    var rec = siParseStructured(chunk);
+    if (rec) { items.push(siRecordToItem(rec, chunk)); return; }
+    var lines = chunk.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var consumed = false;
+    lines.forEach(function (line) {
+      var it = siParseLine(line);
+      if (it) { items.push(it); consumed = true; }
+    });
+    if (!consumed) {
+      items.push({ kind: 'note', title: lines[0].slice(0, 30), content: chunk });
+    }
+  });
+  return items;
+}
+var siItems = [];
+function siKindLabel(k) { return k === 'entry' ? '账号' : k === 'vault' ? '私密' : '记事'; }
+function renderSiPreview() {
+  var box = $('siPreview');
+  if (!siItems.length) { box.innerHTML = '<div class="muted">没有可导入的内容</div>'; $('siConfirmBtn').disabled = true; return; }
+  $('siConfirmBtn').disabled = false;
+  box.innerHTML = siItems.map(function (it, i) {
+    var fields = it.kind === 'entry'
+      ? ('<b>' + esc(it.site) + '</b> · ' + esc(it.user || '') + ' · ' + (it.password ? '••••••' : '') + (it.note ? ' · ' + esc(it.note) : '') + ' · ' + esc(it.category || '未分类'))
+      : it.kind === 'vault'
+      ? ('<b>' + esc(it.title) + '</b> · ' + esc(it.number || '') + (it.password ? ' · ••••••' : '') + (it.note ? ' · ' + esc(it.note) : ''))
+      : ('<b>' + esc(it.title || '记事') + '</b> · ' + esc((it.content || '').slice(0, 40)));
+    return '<div class="si-item"><span class="si-kind">' + siKindLabel(it.kind) + '</span><div class="si-fields">' + fields + '</div><button type="button" class="icon-btn" data-si-del="' + i + '" title="删除">✕</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-si-del]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      siItems.splice(+b.getAttribute('data-si-del'), 1);
+      renderSiPreview();
+    });
+  });
+}
+$('smartImportBtn').addEventListener('click', function () { openModal('smartImportModal'); });
+$('siFileBtn').addEventListener('click', function () { $('siFileInput').click(); });
+$('siFileInput').addEventListener('change', function () {
+  var file = $('siFileInput').files[0];
+  $('siFileInput').value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () { $('siText').value = String(reader.result || ''); toast('已读入 ' + file.name); };
+  reader.onerror = function () { toast('读取文件失败'); };
+  reader.readAsText(file);
+});
+$('siParseBtn').addEventListener('click', function () {
+  var text = $('siText').value;
+  if (!text.trim()) { toast('先粘贴文本或选一个 TXT 文件'); return; }
+  siItems = parseSmartImport(text);
+  renderSiPreview();
+  if (siItems.length) toast('识别出 ' + siItems.length + ' 条，确认后导入');
+  else toast('没有识别出内容');
+});
+$('siConfirmBtn').addEventListener('click', async function () {
+  if (!siItems.length) return;
+  var btn = $('siConfirmBtn');
+  btn.disabled = true;
+  try {
+    var nE = 0, nV = 0, nN = 0;
+    for (var i = 0; i < siItems.length; i++) {
+      var it = siItems[i];
+      if (it.kind === 'entry') {
+        if (it.category && it.category !== '未分类' && store.entryCats.indexOf(it.category) === -1) store.entryCats.push(it.category);
+        var enc = await aesGcmEncrypt(DK, it.password || '');
+        store.entries.push({ id: store.seq.entry++, site: it.site || '未命名', url: '', user: it.user || '', password_enc: enc, totp_enc: '', hint: '', category: it.category || '未分类', note: it.note || '', photos_enc: [], photos_files: [], created_at: nowStr(), updated_at: nowStr() });
+        nE++;
+      } else if (it.kind === 'vault') {
+        if (it.category && it.category !== '未分类' && store.vaultCats.indexOf(it.category) === -1) store.vaultCats.push(it.category);
+        var venc = await aesGcmEncrypt(DK, JSON.stringify({ num: it.number || '', note: it.note || '', password: it.password || '' }));
+        store.vault.push({ id: store.seq.vault++, title: it.title || '私密信息', category: it.category || '未分类', note_enc: venc, photos_enc: [], photos_files: [], created_at: nowStr(), updated_at: nowStr() });
+        nV++;
+      } else {
+        var cenc = await aesGcmEncrypt(DK, it.content || '');
+        store.notes.push({ id: store.seq.note++, title: it.title || '记事', content_enc: cenc, kind: '文字', voice: 0, attachments_enc: [], attachments_files: [], created_at: nowStr(), updated_at: nowStr() });
+        nN++;
+      }
+    }
+    saveStore();
+    renderAll();
+    siItems = [];
+    renderSiPreview();
+    $('siText').value = '';
+    closeModal('smartImportModal');
+    toast('已导入：账号 ' + nE + ' 条，私密 ' + nV + ' 条，记事 ' + nN + ' 条');
+  } finally { btn.disabled = false; }
+});
+/* ---------- 设置：JSON 备份 ---------- */
+/* 组装 v2 备份对象（明文）；照片/附件按引用读文件解密还原成 dataUrl */
+async function buildBackupJson() {
+  var out = { app: 'feiyue-mimaben', version: 2, exported_at: nowStr(), entryCats: store.entryCats, vaultCats: store.vaultCats, entries: [], vault: [], notes: [] };
+  for (var i = 0; i < store.entries.length; i++) {
+    var e = store.entries[i];
+    var pw = await aesGcmDecrypt(DK, e.password_enc);
+    var hist = [];
+    var hs = store.history.filter(function (h) { return h.entry_id === e.id; }).sort(function (a, b) { return b.id - a.id; });
+    for (var j = 0; j < hs.length; j++) {
+      var op = await aesGcmDecrypt(DK, hs[j].old_password_enc);
+      if (op !== null) hist.push({ password: op, hint: hs[j].old_hint || '', changed_at: hs[j].changed_at });
+    }
+    var ePhotos = await decryptPhotoList(e, 'e' + e.id);
+    var eTotp = e.totp_enc ? (await aesGcmDecrypt(DK, e.totp_enc) || '') : '';
+    out.entries.push({ site: e.site, url: e.url, user: e.user, password: pw === null ? '' : pw, totp: eTotp, hint: e.hint, category: e.category, note: e.note, photos: ePhotos, created_at: e.created_at, updated_at: e.updated_at, history: hist });
+  }
+  for (var k = 0; k < store.vault.length; k++) {
+    var v = store.vault[k];
+    var data = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+    var vPhotos = await decryptPhotoList(v, 'v' + v.id);
+    out.vault.push({ title: v.title, category: v.category, number: data.num || '', password: data.password || '', note: data.note || '', photos: vPhotos, created_at: v.created_at, updated_at: v.updated_at });
+  }
+  for (var ni = 0; ni < store.notes.length; ni++) {
+    var nn = store.notes[ni];
+    var nContent = await aesGcmDecrypt(DK, nn.content_enc) || '';
+    var nAtts = (await decryptNoteAtts(nn)).map(function (a) { return { name: a.name, mime: a.mime, data: a.dataUrl }; });
+    out.notes.push({ title: nn.title, content: nContent, kind: nn.kind, voice: nn.voice || 0, attachments: nAtts, created_at: nn.created_at, updated_at: nn.updated_at });
+  }
+  return out;
+}
+function backupFileName(ext, suffix) {
+  var d = new Date();
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  return '个人电子密码本-backup-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + (suffix || '') + '.' + ext;
+}
+$('exportBtn').addEventListener('click', function () {
+  askConfirm('明文备份包含全部明文密码，任何人拿到都能打开。建议优先用“导出加密备份”。确定导出明文吗？', async function () {
+  var btn = $('exportBtn');
+  btn.disabled = true;
+  try {
+    var out = await buildBackupJson();
+    var res = await saveBackupFile(backupFileName('json'), JSON.stringify(out, null, 2), 'application/json;charset=utf-8');
+    if (res === 'download') toast('备份已下载，里面是明文密码，请妥善保管');
+  } finally { btn.disabled = false; }
+  });
+});
+/* 加密备份（1.05）：整个 v2 备份 JSON 用主密码加密，恢复时需要输入主密码 */
+$('exportEncBtn').addEventListener('click', async function () {
+  askPassword('请输入主密码，用于加密备份', async function (pw) {
+    if (!pw) return;
+    if (!(await verifyMaster(pw, store.master_hash))) { toast('主密码不正确'); return; }
+    var btn = $('exportEncBtn');
+    btn.disabled = true;
+    try {
+      var out = await buildBackupJson();
+      var salt = randomBytes(16);
+      var kek = await pbkdf2(pw, salt, 32);
+      var data = await aesGcmEncrypt(kek, JSON.stringify(out));
+      var content = { app: 'feiyue-mimaben', version: 2, encrypted: true, salt: b64encode(salt), kdf_iter: PBKDF2_ITERATIONS, data: data };
+      var res = await saveBackupFile(backupFileName('json', '-encrypted'), JSON.stringify(content, null, 2), 'application/json;charset=utf-8');
+      if (res === 'download') toast('加密备份已下载，恢复时需要输入主密码');
+    } finally { btn.disabled = false; }
+  });
+});
+/* ---------- 设置：网盘备份（1.08） ----------
+   导出：只导加密备份，写缓存后调系统分享，用户在分享面板里选网盘 App（Drive / OneDrive / 百度网盘等），不绑定任何账号、不走自有服务器。
+   导入：用系统文件选择器（FilePicker），可从网盘 App 里选回备份文件；没有插件时回落到原来的 file input。 */
+async function shareBackupFile(filename, text) {
+  var FS = capPlugin('Filesystem');
+  var Share = capPlugin('Share');
+  if (!FS || !Share) return false;
+  try {
+    await FS.writeFile({ path: 'download/' + filename, data: b64encodeText(text), directory: 'CACHE', recursive: true });
+    var uri = await FS.getUri({ path: 'download/' + filename, directory: 'CACHE' });
+    await Share.share({ title: '备份文件', text: filename, url: uri.uri, dialogTitle: '保存备份到网盘…' });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+$('exportCloudBtn').addEventListener('click', function () {
+  askPassword('请输入主密码，用于加密备份到网盘', async function (pw) {
+    if (!pw) return;
+    if (!(await verifyMaster(pw, store.master_hash))) { toast('主密码不正确'); return; }
+    var btn = $('exportCloudBtn');
+    btn.disabled = true;
+    try {
+      var out = await buildBackupJson();
+      var salt = randomBytes(16);
+      var kek = await pbkdf2(pw, salt, 32);
+      var data = await aesGcmEncrypt(kek, JSON.stringify(out));
+      var content = { app: 'feiyue-mimaben', version: 2, encrypted: true, salt: b64encode(salt), kdf_iter: PBKDF2_ITERATIONS, data: data };
+      var ok = await shareBackupFile(backupFileName('json', '-encrypted'), JSON.stringify(content, null, 2));
+      if (ok) { toast('已通过分享发送备份，请在网盘 App 里保存'); markBackupDone(); }
+      else toast('未发送：请在分享面板里选择网盘 App，或检查分享功能');
+    } finally { btn.disabled = false; }
+  });
+});
+$('importCloudBtn').addEventListener('click', async function () {
+  var FP = capPlugin('FilePicker');
+  if (!FP) { $('importFile').click(); return; }
+  try {
+    var res = await FP.pickFiles({ readData: true });
+    var files = (res && res.files) || [];
+    if (!files.length) return;
+    var f = files[0];
+    if (!f.data) { toast('文件读取失败'); return; }
+    var text = '';
+    try { text = new TextDecoder().decode(Uint8Array.from(atob(f.data), function (c) { return c.charCodeAt(0); })); }
+    catch (e) { toast('文件读取失败'); return; }
+    var data;
+    try { data = JSON.parse(text); } catch (e) { toast('文件格式不对：不是本站导出的 JSON 备份'); return; }
+    var mode = (document.querySelector('input[name="importMode"]:checked') || {}).value === 'overwrite' ? 'overwrite' : 'append';
+    if (data && data.encrypted === true) {
+      askPassword('请输入备份密码', async function (pw) {
+        if (!pw) return;
+        var salt = b64decode(data.salt);
+        if (!salt) { toast('备份文件已损坏'); return; }
+        var iters = data.kdf_iter || PBKDF2_ITERATIONS_LEGACY;
+        var kek = await pbkdf2(pw, salt, 32, iters);
+        var plain = await aesGcmDecrypt(kek, data.data);
+        if (plain === null && iters !== PBKDF2_ITERATIONS_LEGACY) {
+          kek = await pbkdf2(pw, salt, 32, PBKDF2_ITERATIONS_LEGACY);
+          plain = await aesGcmDecrypt(kek, data.data);
+        }
+        if (plain === null) { toast('备份密码不正确'); return; }
+        var inner;
+        try { inner = JSON.parse(plain); } catch (e) { toast('备份文件已损坏'); return; }
+        await doImportJson(inner, mode);
+      });
+      return;
+    }
+    await doImportJson(data, mode);
+  } catch (e) {
+    if (!isUserCancelled(e)) toast('选择文件失败');
+  }
+});
+/* ---------- 设置：备份目录 + CSV 导出 ---------- */
+$('backupDirInput').addEventListener('change', function () {
+  var dir = $('backupDirInput').value.trim() || '个人电子密码本备份';
+  store.backupDir = dir;
+  $('backupDirInput').value = dir;
+  saveStore();
+  toast('备份目录已保存：' + dir);
+});
+function csvEscape(v) {
+  var s = String(v == null ? '' : v);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+async function buildBackupCsv() {
+  var rows = [['类型', '名称', '账号/卡号', '密码', '网址', '分类', '备注/内容', '创建时间']];
+  for (var i = 0; i < store.entries.length; i++) {
+    var e = store.entries[i];
+    var pw = await aesGcmDecrypt(DK, e.password_enc) || '';
+    rows.push(['账号', e.site, e.user || '', pw, e.url || '', e.category || '未分类', e.note || '', e.created_at || '']);
+  }
+  for (var k = 0; k < store.vault.length; k++) {
+    var v = store.vault[k];
+    var d = parseVaultData(await aesGcmDecrypt(DK, v.note_enc));
+    rows.push(['私密信息', v.title, d.num || '', d.password || '', '', v.category || '未分类', d.note || '', v.created_at || '']);
+  }
+  for (var ni = 0; ni < store.notes.length; ni++) {
+    var n = store.notes[ni];
+    var content = await aesGcmDecrypt(DK, n.content_enc) || '';
+    rows.push(['记事本', n.title || '无标题', '', '', '', '记事本', content, n.created_at || '']);
+  }
+  return '\uFEFF' + rows.map(function (r) { return r.map(csvEscape).join(','); }).join('\r\n');
+}
+$('exportCsvBtn').addEventListener('click', function () {
+  askConfirm('CSV 备份包含明文密码（不含照片和附件）。建议优先用“导出加密备份”。确定导出吗？', async function () {
+  var btn = $('exportCsvBtn');
+  btn.disabled = true;
+  try {
+    var csv = await buildBackupCsv();
+    var d = new Date();
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    var fname = '个人电子密码本-backup-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.csv';
+    var res = await saveBackupFile(fname, csv, 'text/csv;charset=utf-8');
+    if (res === 'download') toast('CSV 备份已下载，不含照片和附件');
+  } finally { btn.disabled = false; }
+  });
+});
+$('importBtn').addEventListener('click', function () { $('importFile').click(); });
+$('importFile').addEventListener('change', async function () {
+  var file = $('importFile').files[0];
+  $('importFile').value = '';
+  if (!file) return;
+  var mode = (document.querySelector('input[name="importMode"]:checked') || {}).value === 'overwrite' ? 'overwrite' : 'append';
+  var data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('文件格式不对：不是本站导出的 JSON 备份'); return; }
+  if (data && data.encrypted === true) {
+    askPassword('请输入备份密码', async function (pw) {
+      if (!pw) return;
+      var salt = b64decode(data.salt);
+      if (!salt) { toast('备份文件已损坏'); return; }
+      var iters = data.kdf_iter || PBKDF2_ITERATIONS_LEGACY;
+      var kek = await pbkdf2(pw, salt, 32, iters);
+      var plain = await aesGcmDecrypt(kek, data.data);
+      if (plain === null && iters !== PBKDF2_ITERATIONS_LEGACY) {
+        kek = await pbkdf2(pw, salt, 32, PBKDF2_ITERATIONS_LEGACY);
+        plain = await aesGcmDecrypt(kek, data.data);
+      }
+      if (plain === null) { toast('备份密码不正确'); return; }
+      var inner;
+      try { inner = JSON.parse(plain); } catch (e) { toast('备份文件已损坏'); return; }
+      await doImportJson(inner, mode);
+    });
+    return;
+  }
+  await doImportJson(data, mode);
+});
+async function doImportJson(data, mode) {
+  if (!data || !Array.isArray(data.entries)) { toast('文件格式不对：不是本站导出的 JSON 备份'); return; }
+  if (mode === 'overwrite') {
+    store.entries = [];
+    store.history = [];
+    store.vault = [];
+    store.notes = [];
+    shownPwds = {};
+    shownNums = {};
+    photoCache = {};
+    notePhotoCache = {};
+  }
+  // 分类：备份里的分类并入现有分类（去重）
+  if (Array.isArray(data.entryCats)) {
+    data.entryCats.forEach(function (c) {
+      if (c && c !== '其他' && store.entryCats.indexOf(c) === -1) store.entryCats.push(c);
+    });
+  }
+  if (Array.isArray(data.vaultCats)) {
+    data.vaultCats.forEach(function (c) {
+      if (c && c !== '其他' && store.vaultCats.indexOf(c) === -1) store.vaultCats.push(c);
+    });
+  }
+  var imported = 0, skipped = 0;
+  for (var i = 0; i < data.entries.length; i++) {
+    var en = data.entries[i] || {};
+    if (!en || String(en.site || '').trim() === '' || en.password === undefined) { skipped++; continue; }
+    if (mode === 'append') {
+      var dup = store.entries.some(function (x) { return x.site === String(en.site) && x.user === String(en.user || ''); });
+      if (dup) { skipped++; continue; }
+    }
+    var enc = await aesGcmEncrypt(DK, String(en.password));
+    var newId = store.seq.entry++;
+    var enPhotos = [];
+    if (Array.isArray(en.photos)) {
+      for (var pi = 0; pi < en.photos.length; pi++) enPhotos.push(String(en.photos[pi]));
+    }
+    var enStored = await storePhotoDataUrls('e', newId, enPhotos, []);
+    var enTotpEnc = en.totp ? await aesGcmEncrypt(DK, String(en.totp)) : '';
+    store.entries.push({
+      id: newId, site: String(en.site), url: String(en.url || ''), user: String(en.user || ''),
+      password_enc: enc, totp_enc: enTotpEnc, hint: String(en.hint || ''), category: String(en.category || '未分类') === '其他' ? '未分类' : String(en.category || '未分类'),
+      note: String(en.note || ''), photos_enc: enStored.enc, photos_files: enStored.files, created_at: String(en.created_at || nowStr()), updated_at: String(en.updated_at || nowStr())
+    });
+    imported++;
+    if (Array.isArray(en.history)) {
+      var hs = en.history.slice(0, 10);
+      for (var j = 0; j < hs.length; j++) {
+        var hh = hs[j] || {};
+        if (hh.password === undefined) continue;
+        store.history.push({
+          id: store.seq.hist++, entry_id: newId,
+          old_password_enc: await aesGcmEncrypt(DK, String(hh.password)),
+          old_hint: String(hh.hint || ''), changed_at: String(hh.changed_at || nowStr())
+        });
+      }
+    }
+  }
+  var vImported = 0;
+  if (Array.isArray(data.vault)) {
+    for (var k = 0; k < data.vault.length; k++) {
+      var vv = data.vault[k] || {};
+      if (!vv || String(vv.title || '').trim() === '') continue;
+      var vvPhotos = [];
+      if (Array.isArray(vv.photos)) {
+        for (var qi = 0; qi < vv.photos.length; qi++) vvPhotos.push(String(vv.photos[qi]));
+      }
+      var vvId = store.seq.vault++;
+      var vvStored = await storePhotoDataUrls('v', vvId, vvPhotos, []);
+      store.vault.push({
+        id: vvId, title: String(vv.title), category: String(vv.category || '未分类') === '其他' ? '未分类' : String(vv.category || '未分类'),
+        note_enc: await aesGcmEncrypt(DK, JSON.stringify({ num: String(vv.number || ''), note: String(vv.note || ''), password: String(vv.password || '') })),
+        photos_enc: vvStored.enc, photos_files: vvStored.files,
+        created_at: String(vv.created_at || nowStr()), updated_at: String(vv.updated_at || nowStr())
+      });
+      vImported++;
+    }
+  }
+  var nImported = 0;
+  if (Array.isArray(data.notes)) {
+    for (var ni = 0; ni < data.notes.length; ni++) {
+      var nn = data.notes[ni] || {};
+      if (!nn || (String(nn.title || '').trim() === '' && String(nn.content || '').trim() === '')) continue;
+      if (mode === 'append') {
+        var nDup = store.notes.some(function (x) { return x.title === String(nn.title || '') && x.updated_at === String(nn.updated_at || ''); });
+        if (nDup) continue;
+      }
+      var nnAtts = [];
+      if (Array.isArray(nn.attachments)) {
+        for (var nj = 0; nj < nn.attachments.length; nj++) {
+          var na = nn.attachments[nj] || {};
+          if (na.data === undefined) continue;
+          nnAtts.push({ name: String(na.name || '附件'), mime: String(na.mime || 'application/octet-stream'), dataUrl: String(na.data) });
+        }
+      }
+      var nnId = store.seq.note++;
+      var nnStored = await storeNoteAtts(nnId, nnAtts, []);
+      store.notes.push({
+        id: nnId, title: String(nn.title || ''), content_enc: await aesGcmEncrypt(DK, String(nn.content || '')),
+        kind: String(nn.kind || '文字'), voice: nn.voice ? 1 : 0, attachments_enc: nnStored.enc, attachments_files: nnStored.files,
+        created_at: String(nn.created_at || nowStr()), updated_at: String(nn.updated_at || nowStr())
+      });
+      nImported++;
+    }
+  }
+  buildCatFilter();
+  initCatSelects();
+  saveStore();
+  renderAll();
+  toast('导入完成：账号 ' + imported + ' 条' + (skipped > 0 ? '，跳过 ' + skipped + ' 条' : '') + '，私密信息 ' + vImported + ' 条，记事 ' + nImported + ' 条。请删除备份文件。');
+}
+
+/* ---------- 设置：CSV 导入 ---------- */
+function parseCsv(text) {
+  var rows = [];
+  var row = [];
+  var field = '';
+  var inQuotes = false;
+  var s = text.replace(/^\uFEFF/, '');
+  for (var i = 0; i < s.length; i++) {
+    var c = s[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (c === '\r') { /* 忽略 */ }
+    else field += c;
+  }
+  if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+  return rows.filter(function (r) { return !(r.length === 1 && r[0].trim() === ''); });
+}
+function hostOf(url) {
+  try { return new URL(url).hostname; } catch (e) { return url; }
+}
+function parsePasswordCsv(text) {
+  var all = parseCsv(text);
+  if (!all.length) return { format: '', rows: [], fatal: '空文件或无法解析' };
+  var header = all[0].map(function (h) { return h.trim().toLowerCase(); });
+  var map = {};
+  header.forEach(function (h, i) { map[h] = i; });
+  var format = null;
+  if (map['login_uri'] !== undefined && map['login_username'] !== undefined && map['login_password'] !== undefined) format = 'bitwarden';
+  else if (map['url'] !== undefined && map['username'] !== undefined && map['password'] !== undefined) format = 'browser';
+  else return { format: '', rows: [], fatal: '无法识别 CSV 格式：需要包含 url / username / password 列（浏览器导出）或 login_uri / login_username / login_password 列（Bitwarden 导出）' };
+  function get(row, key) { return map[key] === undefined ? '' : (row[map[key]] || '').trim(); }
+  var rows = [];
+  for (var i = 1; i < all.length; i++) {
+    var row = all[i];
+    if (row.length === 1 && row[0].trim() === '') continue;
+    var site = '', urlField = '', user = '', password = '', note = '';
+    if (format === 'bitwarden') {
+      site = get(row, 'name'); urlField = get(row, 'login_uri');
+      user = get(row, 'login_username'); password = get(row, 'login_password'); note = get(row, 'notes');
+    } else {
+      site = get(row, 'name'); urlField = get(row, 'url');
+      user = get(row, 'username'); password = get(row, 'password');
+    }
+    if (site === '' && urlField !== '') site = hostOf(urlField);
+    rows.push({ line: i + 1, site: site, url: urlField, user: user, password: password, note: note });
+  }
+  return { format: format, rows: rows, fatal: null };
+}
+function classifyCsvRows(rows) {
+  var existing = {};
+  store.entries.forEach(function (r) { existing[r.site.toLowerCase() + '\0' + r.user.toLowerCase()] = true; });
+  var seen = {};
+  return rows.map(function (row) {
+    if (row.site === '' && row.url === '') return Object.assign({}, row, { status: 'error', error: '缺少网站名和网址' });
+    if (row.password === '') return Object.assign({}, row, { status: 'error', error: '密码为空' });
+    var key = row.site.toLowerCase() + '\0' + row.user.toLowerCase();
+    if (existing[key] || seen[key]) return Object.assign({}, row, { status: 'dup', error: '与已有条目重复（同网站 + 同账号），将跳过' });
+    seen[key] = true;
+    return Object.assign({}, row, { status: 'ok', error: '' });
+  });
+}
+function renderCsvPreview() {
+  var box = $('csvPreview');
+  if (!csvPreview || !csvPreview.rows.length) { box.innerHTML = ''; return; }
+  var okCount = csvPreview.rows.filter(function (r) { return r.status === 'ok'; }).length;
+  var html = '<p class="muted" style="margin:10px 0 0">识别为 <b>' + esc(csvPreview.format === 'bitwarden' ? 'Bitwarden' : '浏览器') + '</b> 格式，共 '
+    + csvPreview.rows.length + ' 行，可导入 ' + okCount + ' 条。</p>'
+    + '<div style="overflow-x:auto"><table class="csv-table"><thead><tr><th>行</th><th>网站</th><th>账号</th><th>状态</th></tr></thead><tbody>';
+  csvPreview.rows.forEach(function (r) {
+    html += '<tr class="' + (r.status === 'ok' ? '' : r.status) + '"><td>' + r.line + '</td><td>' + esc(r.site || r.url) + '</td><td>' + esc(r.user) + '</td><td>'
+      + (r.status === 'ok' ? '可导入' : esc(r.error)) + '</td></tr>';
+  });
+  html += '</tbody></table></div>'
+    + '<div style="margin-top:10px"><button type="button" class="btn btn-primary" id="csvConfirmBtn">确认导入 ' + okCount + ' 条</button> '
+    + '<button type="button" class="btn btn-ghost" id="csvCancelBtn">取消</button></div>';
+  box.innerHTML = html;
+  $('csvConfirmBtn').addEventListener('click', async function () {
+    var imported = 0;
+    for (var i = 0; i < csvPreview.rows.length; i++) {
+      var row = csvPreview.rows[i];
+      if (row.status !== 'ok') continue;
+      var dup = store.entries.some(function (x) { return x.site === row.site && x.user === row.user; });
+      if (dup) continue;
+      store.entries.push({
+        id: store.seq.entry++, site: row.site, url: row.url, user: row.user,
+        password_enc: await aesGcmEncrypt(DK, row.password),
+        hint: '', category: '未分类', note: row.note || '', photos_enc: [], created_at: nowStr(), updated_at: nowStr()
+      });
+      imported++;
+    }
+    csvPreview = null;
+    $('csvStatus').textContent = '';
+    saveStore();
+    renderAll();
+    renderCsvPreview();
+    toast('CSV 导入完成：成功 ' + imported + ' 条');
+  });
+  $('csvCancelBtn').addEventListener('click', function () {
+    csvPreview = null;
+    $('csvStatus').textContent = '';
+    renderCsvPreview();
+  });
+}
+$('csvBtn').addEventListener('click', function () { $('csvFile').click(); });
+$('csvFile').addEventListener('change', async function () {
+  var file = $('csvFile').files[0];
+  $('csvFile').value = '';
+  if (!file) return;
+  var parsed = parsePasswordCsv(await file.text());
+  if (parsed.fatal !== null) { toast(parsed.fatal); return; }
+  csvPreview = { format: parsed.format, rows: classifyCsvRows(parsed.rows) };
+  $('csvStatus').textContent = '已读取 ' + csvPreview.rows.length + ' 行，请确认后导入';
+  renderCsvPreview();
+  switchTab('settings');
+});
+
+/* ---------- 清空全部数据 ---------- */
+$('wipeBtn').addEventListener('click', function () {
+  askConfirm('确定要清空本机的全部数据吗？所有账号、私密信息、记事本和密码历史都会删除，主密码恢复为 1234，此操作无法恢复。请先导出备份！', function () {
+    try { localStorage.removeItem(LS_KEY); } catch (e) { /* 忽略 */ }
+    // 1.05：照片/附件文件也一并删掉，否则旧 DK 加密的文件会留在手机里占地方
+    var FS = hasFileStorage();
+    if (FS && typeof FS.rmdir === 'function') {
+      FS.rmdir({ path: 'photos', directory: 'DATA', recursive: true }).catch(function () { /* 忽略 */ });
+      FS.rmdir({ path: 'attachments', directory: 'DATA', recursive: true }).catch(function () { /* 忽略 */ });
+    }
+    store = defaultStore();
+    DK = null;
+    shownPwds = {};
+    shownNums = {};
+    shownVaultPwds = {};
+    photoCache = {};
+    notePhotoCache = {};
+    csvPreview = null;
+    saveStore();
+    applyTheme();
+    showSetup('数据已清空，请重新设置主密码');
+  });
+});
+
+/* ---------- 初始化 ---------- */
+function init() {
+  store = loadStore();
+  applyTheme();
+  buildCatFilter();
+  initCatSelects();
+  var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (capApp) {
+    capApp.addListener('backButton', function (ev) { handleBackPress(ev && ev.canGoBack); });
+  }
+  if (!window.crypto || !crypto.subtle) {
+    $('loginNote').innerHTML = '当前浏览器不支持加密功能（需要支持 WebCrypto），请用较新版本的 Chrome / Safari / Edge 打开本文件。';
+    $('loginBtn').disabled = true;
+    $('setupBtn').disabled = true;
+    return;
+  }
+  applyTheme();
+  if (!store.master_hash) showSetup('');
+  else showLogin('');
+}
+init();
+})();
+
+</script>
+</body>
+</html>

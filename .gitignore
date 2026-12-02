@@ -1,0 +1,8 @@
+node_modules/
+.gradle/
+build/
+*.keystore
+*.apk
+patch_*.py
+smart-import.test.js
+smoke-fy.js
